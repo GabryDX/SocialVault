@@ -32,7 +32,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.SafeBrowsingResponseCompat
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewClientCompat
 import java.io.ByteArrayInputStream
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -223,10 +225,8 @@ class MainActivity : AppCompatActivity() {
         }
         applySecureScreenMode(platformManager.isSecureScreenEnabled())
 
-        @Suppress("DEPRECATION")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            WebView.startSafeBrowsing(this) { _ -> }
-        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
+            @Suppress("DEPRECATION")
             WebViewCompat.startSafeBrowsing(this) { _ -> }
         }
 
@@ -712,6 +712,9 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
             allowContentAccess = false
+            @Suppress("DEPRECATION")
+            saveFormData = false
+            setGeolocationEnabled(false)
         }
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
@@ -967,12 +970,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.webViewClient = object : WebViewClient() {
+        webView.webViewClient = object : WebViewClientCompat() {
+            override fun onSafeBrowsingHit(
+                view: WebView,
+                request: WebResourceRequest,
+                threatType: Int,
+                callback: SafeBrowsingResponseCompat
+            ) {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY)) {
+                    callback.backToSafety(true)
+                } else {
+                    callback.showInterstitial(true)
+                }
+            }
+
             override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
+                view: WebView,
+                request: WebResourceRequest
             ): Boolean {
-                val uri = request?.url ?: return false
+                val uri = request.url ?: return false
                 val url = uri.toString()
                 val scheme = uri.scheme?.lowercase() ?: return false
 
@@ -981,8 +997,13 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
-                // If it is an allowed web URL within the platform sandbox, continue loading in WebView
+                // If it is an allowed web URL within the platform sandbox, continue loading in WebView (upgrading HTTP to HTTPS)
                 if ((scheme == "http" || scheme == "https") && platform.isDomainAllowed(url)) {
+                    if (scheme == "http") {
+                        val secureUrl = "https://" + url.removePrefix("http://")
+                        view.loadUrl(secureUrl)
+                        return true
+                    }
                     return false
                 }
 
@@ -2272,6 +2293,13 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
             allowContentAccess = false
+            @Suppress("DEPRECATION")
+            saveFormData = false
+            setGeolocationEnabled(false)
+        }
+
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+            WebSettingsCompat.setSafeBrowsingEnabled(webView.settings, true)
         }
 
         cookieManager.apply {
@@ -2311,7 +2339,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.webViewClient = object : WebViewClient() {
+        webView.webViewClient = object : WebViewClientCompat() {
+            override fun onSafeBrowsingHit(
+                view: WebView,
+                request: WebResourceRequest,
+                threatType: Int,
+                callback: SafeBrowsingResponseCompat
+            ) {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY)) {
+                    callback.backToSafety(true)
+                } else {
+                    callback.showInterstitial(true)
+                }
+            }
+
             override fun onRenderProcessGone(
                 view: WebView?,
                 detail: RenderProcessGoneDetail?
@@ -2325,10 +2366,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
+                view: WebView,
+                request: WebResourceRequest
             ): Boolean {
-                val uri = request?.url ?: return false
+                val uri = request.url ?: return false
                 val url = uri.toString()
 
                 // If navigating to a direct media stream or download URL, intercept and download

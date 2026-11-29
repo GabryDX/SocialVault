@@ -261,10 +261,10 @@ class PlatformManager(private val context: Context) {
 
         fun normalizeUrl(urlString: String): String {
             val trimmed = urlString.trim()
-            return if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
-                "https://$trimmed"
-            } else {
-                trimmed
+            return when {
+                trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+                trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring(7)
+                else -> "https://$trimmed"
             }
         }
 

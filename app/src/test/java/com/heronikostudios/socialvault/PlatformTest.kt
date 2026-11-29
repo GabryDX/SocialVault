@@ -86,7 +86,7 @@ class PlatformTest {
     fun normalizeUrl_addsHttpsWhenMissingAndTrims() {
         assertEquals("https://www.instagram.com/p/123", PlatformManager.normalizeUrl("www.instagram.com/p/123"))
         assertEquals("https://tiktok.com/@user", PlatformManager.normalizeUrl("   tiktok.com/@user   "))
-        assertEquals("http://x.com/post", PlatformManager.normalizeUrl("http://x.com/post"))
+        assertEquals("https://x.com/post", PlatformManager.normalizeUrl("http://x.com/post"))
         assertEquals("https://m.youtube.com", PlatformManager.normalizeUrl("https://m.youtube.com"))
     }
 
