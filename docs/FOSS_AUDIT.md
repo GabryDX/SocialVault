@@ -142,7 +142,7 @@ The project uses modern Android Gradle Plugin 9.4.0 with standard, official repo
 The build does not execute closed-source scripts, proprietary Gradle plugins, or non-standard remote downloads during compilation.
 
 ```bash
-# Verification command (clean release build + lint + 92 unit tests):
+# Verification command (clean release build + lint + 93 unit tests):
 JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSDK \
   ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```

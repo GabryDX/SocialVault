@@ -5,7 +5,7 @@
 **Repository:** `https://github.com/GabryDX/SocialVault`  
 **Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 92/92 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 93/93 Unit Tests Passing)**  
 
 ---
 
@@ -15,6 +15,10 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 
 ### Key Security Achievements
 * **Chromium Multi-Profile Isolation:** On Android 8.0+ / Chromium 88+, leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
+* **Ephemeral Burner Incognito Tabs:** Users can open any platform, custom website, or pasted URL in an ephemeral burner container (`sv_profile_burner_<uuid>`). Upon closing the tab, the profile container, cookies, and local storage are **permanently shredded from disk**. Any orphaned burner profiles from interrupted or crashed sessions are automatically purged on subsequent app launch.
+* **Safe Browsing Threat Interception (`onSafeBrowsingHit`):** Directly implements `onSafeBrowsingHit` with `backToSafety(true)` across both main platform WebViews and modal WebViews (Cobalt downloader), actively halting navigation to phishing, malware, or unwanted software threats.
+* **Engine-Level Geolocation & Autofill Hardening:** Explicitly disables form autofill caching (`saveFormData = false`) and engine-level geolocation (`setGeolocationEnabled(false)`) across WebViews, preventing sensitive credentials or location queries from being cached in internal databases.
+* **Automatic Pre-Flight HTTPS Upgrading:** Enforces HTTPS upgrades across URL ingestion and in-container navigation (`PlatformManager.normalizeUrl` and `shouldOverrideUrlLoading`), rewriting insecure `http://` schemes before network socket transmission.
 * **E-Commerce & Marketplace Sandboxing:** Extends hermetic container isolation to major shopping portals (Amazon, eBay, AliExpress, Vinted, Wallapop, Zalando, ASOS) with domain whitelists and targeted affiliate and commercial tracking parameter stripping.
 * **Real-Time Tracker & Telemetry Blocking:** Embedded `TrackerBlocker` intercepts network requests in-flight via `shouldInterceptRequest`, returning empty 204 responses for known third-party tracking beacons, cross-site ad networks, and behavioral telemetry (Google Analytics/Ads, Meta Pixel, TikTok Analytics, Criteo, Taboola, Outbrain, Hotjar, Clarity, AppsFlyer, Adjust, etc.).
 * **Zero-Permission SAF Favourites Backup:** Storage Access Framework (SAF) export and import (`CreateDocument` / `OpenDocument`) for bookmarks without requiring `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE`. Features a 5MB memory guard against Out-Of-Memory (OOM) DoS and strict URI scheme validation rejecting `javascript:`, `file:`, `data:`, and `content:` schemes to prevent Stored XSS and Local File Inclusion (LFI).
@@ -132,14 +136,18 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
   *URLs are automatically scrubbed via `UrlPolisher` upon saving.*  
   *Export and import operations use Android's Storage Access Framework (SAF) (`ActivityResultContracts.CreateDocument` and `OpenDocument`) with zero storage permissions.*  
   *Imported JSON streams are capped at 5MB to prevent memory exhaustion, and all URLs are strictly validated to allow only `http://` and `https://` protocols, eliminating stored XSS or local file inclusion risks.*
+* **Criterion 6: Ephemeral Burner Containers (Zero-Retention Storage).**  
+  *When opened as a Burner Tab, SocialVault generates a dedicated ephemeral profile (`sv_profile_burner_<uuid>`). Upon tab close, `ProfileStore.deleteProfile()` is immediately executed, physically purging all cookies, cache, LocalStorage LevelDB, and IndexedDB data from disk.*  
+  *As defense-in-depth, `PlatformStorageManager.cleanOrphanedBurnerProfiles()` runs on app launch to wipe any residual burner profiles left behind by abnormal termination or crashes.*
 
 ---
 
 ### MASVS-NETWORK: Network Communication
 
-* **Criterion 1: Enforce TLS across all connections.**  
+* **Criterion 1: Enforce TLS & Pre-Flight HTTPS Upgrading.**  
   *`android:usesCleartextTraffic="false"` is set in `AndroidManifest.xml`.*  
   *All built-in platforms enforce `https://` URLs.*  
+  *Automatic pre-flight HTTPS upgrades in `PlatformManager.normalizeUrl` and `shouldOverrideUrlLoading` rewrite insecure `http://` schemes to `https://` before opening connections.*
   *Custom platform dialog validates and requires `https://` schemes before accepting user inputs.*
 * **Criterion 2: Certificate validation integrity.**  
   *The application preserves the Android system default SSL verification pipeline. `WebViewClient.onReceivedSslError` is purposefully NOT overridden to bypass certificate errors (`handler.proceed()` is strictly avoided).*
@@ -150,6 +158,9 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
   *Known tracking and ad domains (e.g. Google Analytics, DoubleClick, Criteo, Taboola, Hotjar, Clarity, AppsFlyer, Adjust, Meta Pixel on non-Meta platforms) are intercepted and dropped with empty 200/204 responses, preventing cross-site profiling.*
 * **Criterion 5: Privacy Signal Injection (GPC & DNT).**  
   *`navigator.globalPrivacyControl = true` and `navigator.doNotTrack = '1'` are injected into DOM environments across all loaded frames on page start and page finish.*
+* **Criterion 6: Safe Browsing Threat Interception.**  
+  *`WebSettingsCompat.setSafeBrowsingEnabled` is enabled across all platform WebViews and modal downloaders.*  
+  *`WebViewClientCompat.onSafeBrowsingHit` actively intercepts malicious sites and halts navigation with `backToSafety(true)`.*
 
 ---
 
@@ -232,7 +243,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
   *`android:debuggable` is omitted from `AndroidManifest.xml` and defaults to `false` in release builds.*
 * **Criterion 3: Static Analysis Hygiene & Automated Testing.**  
   *Android Lint executed across all debug and release variants reporting 0 critical, 0 high, and 0 security-related issues.*  
-  *Comprehensive automated unit test suite achieves 100% pass rate (92 passing tests across 11 test suites).*
+  *Comprehensive automated unit test suite achieves 100% pass rate (93 passing tests across 11 test suites).*
 
 ---
 
@@ -246,11 +257,14 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 | `allowContentAccess` | **Disabled (`false`)** | Prevents loading `content://` URIs from Content Providers. |
 | `mixedContentMode` | **`MIXED_CONTENT_NEVER_ALLOW`** | Blocks HTTP elements within HTTPS web applications. |
 | `domStorageEnabled` | **Enabled (`true`)** | Required for modern HTML5 web application sessions. |
+| `saveFormData` | **Disabled (`false`)** | Disables caching of form autofill data in internal databases. |
 | Chromium Multi-Profile | **Enabled (`WebViewFeature.MULTI_PROFILE`)** | Segregates cookies, storage, and cache per platform. |
+| Ephemeral Burner Mode | **Enabled (`sv_profile_burner_...`)** | Temporary profiles shredded from disk upon tab closure. |
+| Safe Browsing Interception | **Enabled (`onSafeBrowsingHit`)** | Actively drops navigation to malware/phishing threats. |
 | Tracker & Telemetry Blocking | **Enabled (`TrackerBlocker`)** | Intercepts and drops known third-party tracking beacons. |
 | Privacy Signal Injection | **Enabled (GPC & DNT)** | Injects `Sec-GPC` and `DNT` preferences into DOM. |
 | Screen Privacy Mode | **Enabled (`FLAG_SECURE`)** | Prevents screen captures and task switcher preview leaks. |
-| Geolocation Prompts | **Unconditionally Denied** | `onGeolocationPermissionsShowPrompt` -> `invoke(origin, false, false)`. |
+| Geolocation Prompts | **Unconditionally Denied** | `onGeolocationPermissionsShowPrompt` -> `invoke(origin, false, false)` and engine-level `setGeolocationEnabled(false)`. |
 | Web Sensor Permissions | **Unconditionally Denied** | `onPermissionRequest` -> `request.deny()`. |
 | `onRenderProcessGone` | **Implemented Across All WebViews** | Destroys crashed webview instances; prevents app termination. |
 | `onReceivedSslError` | **Default (Cancel)** | Enforces strict TLS verification without insecure bypasses. |
@@ -287,7 +301,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (92 Tests / 11 Suites)
+### Complete Test Suite Execution Output (93 Tests / 11 Suites)
 
 ```
 <testsuite name="com.heronikostudios.socialvault.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
@@ -345,13 +359,14 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="isImageExtension_rejectsNonImageFormats"/>
   <testcase name="isImageExtension_recognizesCommonImageFormats"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.PlatformStorageManagerTest" tests="6" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.socialvault.PlatformStorageManagerTest" tests="7" skipped="0" failures="0" errors="0">
   <testcase name="testMultiProfileApiAvailability"/>
   <testcase name="getCandidateDomains_resolvesRootAndSubdomainsForInstagram"/>
   <testcase name="getCandidateDomains_handlesCustomPlatform"/>
   <testcase name="getProfileName_derivesCleanAndUniqueNames"/>
   <testcase name="getCandidateDomains_resolvesYouTubeDomainsAndGoogleAuth"/>
   <testcase name="getCandidateDomains_resolvesTikTokDomainsAndShortLinks"/>
+  <testcase name="burnerProfile_generatesAndRecognizesPrefix"/>
 </testsuite>
 <testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="9" skipped="0" failures="0" errors="0">
   <testcase name="domainAllowed_matchesExactAndSubdomain"/>
@@ -411,7 +426,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **92/92 Tests Passing (100%)**
+- **Unit Test Coverage:** **93/93 Tests Passing (100%)**
 
 ---
 
@@ -419,11 +434,13 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
 
 SocialVault demonstrates an exemplary defensive security posture for an Android Web container application:
 1. **Multi-Profile Container Segregation:** Complete physical separation of session storage, cookies, and cache prevents cross-platform linkage across social and shopping ecosystems.
-2. **In-Flight Tracker Dropping:** Real-time interception strips tracking and telemetry beacons before network transmission.
-3. **Screen & Privacy Protection:** `FLAG_SECURE` window hardening and GPC/DNT privacy assertion headers.
-4. **Isolated Execution & Crash Resilience:** User sessions in WebViews cannot traverse into the native filesystem or trigger unauthorized intents, and renderer crashes are isolated via `onRenderProcessGone`.
-5. **Zero-Permission Backups:** SAF document pickers handle bookmark export and import without declaring filesystem storage permissions, backed by strict URI sanitization and 5MB size limits.
-6. **Minimal Footprint:** No analytics SDKs, trackers, or dangerous permissions are present.
-7. **Hardened Networking:** Strict HTTPS enforcement with complete rejection of mixed content.
+2. **Ephemeral Burner Incognito Containers:** Full disk shredding of temporary profiles on tab closure, with orphaned container purging on app startup.
+3. **Safe Browsing Threat Interception:** Active threat drops (`backToSafety(true)`) against phishing, malware, and deceptive pages across all WebViews.
+4. **In-Flight Tracker Dropping & HTTPS Upgrading:** Real-time interception strips tracking and telemetry beacons before network transmission, and pre-flight upgrades enforce HTTPS across all requests.
+5. **Screen & Privacy Protection:** `FLAG_SECURE` window hardening, GPC/DNT privacy assertion headers, and engine-level geolocation/autofill denial.
+6. **Isolated Execution & Crash Resilience:** User sessions in WebViews cannot traverse into the native filesystem or trigger unauthorized intents, and renderer crashes are isolated via `onRenderProcessGone`.
+7. **Zero-Permission Backups:** SAF document pickers handle bookmark export and import without declaring filesystem storage permissions, backed by strict URI sanitization and 5MB size limits.
+8. **Minimal Footprint:** No analytics SDKs, trackers, or dangerous permissions are present.
+9. **Hardened Networking:** Strict HTTPS enforcement with complete rejection of mixed content.
 
 **Final Certification:** SocialVault is verified **Secure & Hardened** in accordance with OWASP MASVS v2.0.
