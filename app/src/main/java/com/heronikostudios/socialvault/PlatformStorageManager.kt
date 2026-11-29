@@ -140,7 +140,7 @@ object PlatformStorageManager {
      * Clears temporary disk and memory cache for the specified platform without
      * removing session cookies or authentication tokens.
      */
-    fun clearCacheForPlatform(context: Context, platform: Platform, openTabs: List<Tab>) {
+    fun clearCacheForPlatform(context: Context, platform: Platform, openTabs: List<Tab> = emptyList()) {
         val platformTabs = openTabs.filter { it.platform.id == platform.id }
         if (platformTabs.isNotEmpty()) {
             for (tab in platformTabs) {
@@ -243,6 +243,48 @@ object PlatformStorageManager {
             }
         }
 
+        onComplete?.invoke()
+    }
+
+    /**
+     * Clears cached assets and temporary data across all platforms and default WebView storage.
+     */
+    fun clearAllCaches(context: Context, platforms: List<Platform>) {
+        for (p in platforms) {
+            clearCacheForPlatform(context, p, emptyList())
+        }
+        try {
+            val tempWebView = WebView(context)
+            tempWebView.clearCache(true)
+            tempWebView.destroy()
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Wipes all profiles, cookies, and local web storage across every platform container.
+     */
+    fun wipeAllData(context: Context, platforms: List<Platform>, onComplete: (() -> Unit)? = null) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            val profileStore = ProfileStore.getInstance()
+            try {
+                for (name in profileStore.allProfileNames) {
+                    if (name.startsWith("sv_profile_")) {
+                        try {
+                            profileStore.deleteProfile(name)
+                        } catch (_: Exception) {}
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        for (p in platforms) {
+            wipeDataForPlatform(context, p)
+        }
+        try {
+            val defaultCm = CookieManager.getInstance()
+            defaultCm.removeAllCookies(null)
+            defaultCm.flush()
+            WebStorage.getInstance().deleteAllData()
+        } catch (_: Exception) {}
         onComplete?.invoke()
     }
 }

@@ -73,6 +73,7 @@ import com.heronikostudios.socialvault.databinding.LayoutCobaltSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutDownloadImagesSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutStoryDownloadSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutFavouritesSheetBinding
+import com.heronikostudios.socialvault.databinding.LayoutSettingsSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutTabSwitcherSheetBinding
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -587,6 +588,10 @@ class MainActivity : AppCompatActivity() {
                         tab.webView.reload()
                         val msg = if (newMode) getString(R.string.toast_desktop_site_enabled) else getString(R.string.toast_desktop_site_disabled)
                         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                    R.id.menu_settings -> {
+                        showSettingsSheet()
                         true
                     }
                     else -> false
@@ -1376,6 +1381,150 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+    }
+
+    private fun showSettingsSheet() {
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetBinding = LayoutSettingsSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+        sheetDialog.findViewById<FrameLayout>(
+            com.google.android.material.R.id.design_bottom_sheet
+        )?.let { sheet ->
+            sheet.layoutParams = sheet.layoutParams.apply {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        }
+        sheetDialog.behavior.skipCollapsed = true
+        sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        // Appearance
+        sheetBinding.switchWebDarkMode.isChecked = platformManager.isWebDarkModeEnabled()
+        sheetBinding.switchWebDarkMode.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setWebDarkModeEnabled(isChecked)
+            for (tab in tabManager.tabs) {
+                applyWebDarkMode(tab.webView.settings)
+            }
+        }
+
+        sheetBinding.switchDesktopDefault.isChecked = platformManager.isDesktopDefaultEnabled()
+        sheetBinding.switchDesktopDefault.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setDesktopDefaultEnabled(isChecked)
+        }
+
+        sheetBinding.switchFullScreen.isChecked = platformManager.isFullScreenEnabled()
+        sheetBinding.switchFullScreen.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setFullScreenEnabled(isChecked)
+            if (tabManager.activeTab != null) {
+                applyFullScreenMode(isChecked, showToast = true)
+            }
+        }
+
+        // Privacy & Security
+        sheetBinding.switchBlockTrackers.isChecked = platformManager.isBlockTrackersEnabled()
+        sheetBinding.switchBlockTrackers.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setBlockTrackersEnabled(isChecked)
+        }
+
+        sheetBinding.switchPolishUrls.isChecked = platformManager.isPolishUrlsEnabled()
+        sheetBinding.switchPolishUrls.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setPolishUrlsEnabled(isChecked)
+        }
+
+        sheetBinding.switchStripMetadata.isChecked = platformManager.isStripMetadataEnabled()
+        sheetBinding.switchStripMetadata.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setStripMetadataEnabled(isChecked)
+        }
+
+        sheetBinding.switchSecureScreen.isChecked = platformManager.isSecureScreenEnabled()
+        sheetBinding.switchSecureScreen.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setSecureScreenEnabled(isChecked)
+            applySecureScreenMode(isChecked)
+        }
+
+        sheetBinding.switchThirdPartyCookies.isChecked = platformManager.isThirdPartyCookiesEnabled()
+        sheetBinding.switchThirdPartyCookies.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setThirdPartyCookiesEnabled(isChecked)
+            for (tab in tabManager.tabs) {
+                val cm = PlatformStorageManager.getCookieManagerForPlatform(tab.platform)
+                cm.setAcceptThirdPartyCookies(tab.webView, isChecked)
+            }
+        }
+
+        sheetBinding.switchBiometricLock.isChecked = platformManager.isBiometricLockEnabled()
+        sheetBinding.switchBiometricLock.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setBiometricLockEnabled(isChecked)
+        }
+
+        sheetBinding.switchWipeOnTabClose.isChecked = platformManager.isWipeOnTabCloseEnabled()
+        sheetBinding.switchWipeOnTabClose.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setWipeOnTabCloseEnabled(isChecked)
+        }
+
+        // Performance & Storage
+        sheetBinding.switchTabSleeping.isChecked = platformManager.isTabSleepingEnabled()
+        sheetBinding.switchTabSleeping.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setTabSleepingEnabled(isChecked)
+        }
+
+        sheetBinding.switchPrewarmEngine.isChecked = platformManager.isPrewarmEngineEnabled()
+        sheetBinding.switchPrewarmEngine.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setPrewarmEngineEnabled(isChecked)
+        }
+
+        sheetBinding.switchCacheHygiene.isChecked = platformManager.isCacheHygieneEnabled()
+        sheetBinding.switchCacheHygiene.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setCacheHygieneEnabled(isChecked)
+        }
+
+        sheetBinding.btnSettingsClearCache.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Clear All Web Caches?")
+                .setMessage("Delete all temporary web caches and media across platforms? Your login sessions will remain intact.")
+                .setPositiveButton(R.string.btn_clear_cache) { _, _ ->
+                    PlatformStorageManager.clearAllCaches(this, platformManager.getAllPlatforms())
+                    Toast.makeText(this, "All web caches cleared", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show()
+        }
+
+        sheetBinding.btnSettingsWipeAll.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Wipe All Vault Data?")
+                .setMessage("Permanently delete all platform profiles, cookies, offline databases, and caches? You will be logged out of every platform.")
+                .setPositiveButton(R.string.btn_wipe_data) { _, _ ->
+                    tabManager.closeAllTabs()
+                    PlatformStorageManager.wipeAllData(this, platformManager.getAllPlatforms()) {
+                        runOnUiThread {
+                            showDashboard()
+                            Toast.makeText(this, "All vault data wiped (logged out)", Toast.LENGTH_SHORT).show()
+                            sheetDialog.dismiss()
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show()
+        }
+
+        // Cobalt Downloader
+        sheetBinding.etCobaltUrl.setText(platformManager.getCobaltInstanceUrl())
+        sheetBinding.btnResetCobaltUrl.setOnClickListener {
+            platformManager.setCobaltInstanceUrl(PlatformManager.DEFAULT_COBALT_INSTANCE)
+            sheetBinding.etCobaltUrl.setText(PlatformManager.DEFAULT_COBALT_INSTANCE)
+            Toast.makeText(this, "Cobalt instance reset to default", Toast.LENGTH_SHORT).show()
+        }
+        sheetBinding.btnSaveCobaltUrl.setOnClickListener {
+            val input = sheetBinding.etCobaltUrl.text?.toString().orEmpty()
+            platformManager.setCobaltInstanceUrl(input)
+            sheetBinding.etCobaltUrl.setText(platformManager.getCobaltInstanceUrl())
+            Toast.makeText(this, "Cobalt instance URL updated", Toast.LENGTH_SHORT).show()
+        }
+
+        sheetBinding.btnCloseSettings.setOnClickListener {
+            sheetDialog.dismiss()
+        }
+
+        sheetDialog.show()
     }
 
     private fun showPresetCatalogSheet() {

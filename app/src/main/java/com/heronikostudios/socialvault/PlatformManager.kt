@@ -24,6 +24,11 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedThirdPartyCookies: Boolean = false
     @Volatile private var cachedWebDarkMode: Boolean = true
     @Volatile private var cachedDesktopDefault: Boolean = false
+    @Volatile private var cachedTabSleeping: Boolean = true
+    @Volatile private var cachedPrewarmEngine: Boolean = true
+    @Volatile private var cachedCacheHygiene: Boolean = true
+    @Volatile private var cachedBiometricLock: Boolean = false
+    @Volatile private var cachedWipeOnTabClose: Boolean = false
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
     init {
@@ -36,6 +41,11 @@ class PlatformManager(private val context: Context) {
         cachedThirdPartyCookies = prefs.getBoolean(KEY_THIRD_PARTY_COOKIES, false)
         cachedWebDarkMode = prefs.getBoolean(KEY_WEB_DARK_MODE, true)
         cachedDesktopDefault = prefs.getBoolean(KEY_DESKTOP_DEFAULT, false)
+        cachedTabSleeping = prefs.getBoolean(KEY_TAB_SLEEPING, true)
+        cachedPrewarmEngine = prefs.getBoolean(KEY_PREWARM_ENGINE, true)
+        cachedCacheHygiene = prefs.getBoolean(KEY_CACHE_HYGIENE, true)
+        cachedBiometricLock = prefs.getBoolean(KEY_BIOMETRIC_LOCK, false)
+        cachedWipeOnTabClose = prefs.getBoolean(KEY_WIPE_ON_TAB_CLOSE, false)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
             ?.takeIf { it.isNotBlank() }?.trim()?.trimEnd('/') ?: DEFAULT_COBALT_INSTANCE
     }
@@ -51,6 +61,11 @@ class PlatformManager(private val context: Context) {
         private const val KEY_THIRD_PARTY_COOKIES = "pref_third_party_cookies"
         private const val KEY_WEB_DARK_MODE = "pref_web_dark_mode"
         private const val KEY_DESKTOP_DEFAULT = "pref_desktop_default"
+        private const val KEY_TAB_SLEEPING = "pref_tab_sleeping"
+        private const val KEY_PREWARM_ENGINE = "pref_prewarm_engine"
+        private const val KEY_CACHE_HYGIENE = "pref_cache_hygiene"
+        private const val KEY_BIOMETRIC_LOCK = "pref_biometric_lock"
+        private const val KEY_WIPE_ON_TAB_CLOSE = "pref_wipe_on_tab_close"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
 
@@ -506,6 +521,41 @@ class PlatformManager(private val context: Context) {
     fun setDesktopDefaultEnabled(enabled: Boolean) {
         cachedDesktopDefault = enabled
         prefs.edit { putBoolean(KEY_DESKTOP_DEFAULT, enabled) }
+    }
+
+    fun isTabSleepingEnabled(): Boolean = cachedTabSleeping
+
+    fun setTabSleepingEnabled(enabled: Boolean) {
+        cachedTabSleeping = enabled
+        prefs.edit { putBoolean(KEY_TAB_SLEEPING, enabled) }
+    }
+
+    fun isPrewarmEngineEnabled(): Boolean = cachedPrewarmEngine
+
+    fun setPrewarmEngineEnabled(enabled: Boolean) {
+        cachedPrewarmEngine = enabled
+        prefs.edit { putBoolean(KEY_PREWARM_ENGINE, enabled) }
+    }
+
+    fun isCacheHygieneEnabled(): Boolean = cachedCacheHygiene
+
+    fun setCacheHygieneEnabled(enabled: Boolean) {
+        cachedCacheHygiene = enabled
+        prefs.edit { putBoolean(KEY_CACHE_HYGIENE, enabled) }
+    }
+
+    fun isBiometricLockEnabled(): Boolean = cachedBiometricLock
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        cachedBiometricLock = enabled
+        prefs.edit { putBoolean(KEY_BIOMETRIC_LOCK, enabled) }
+    }
+
+    fun isWipeOnTabCloseEnabled(): Boolean = cachedWipeOnTabClose
+
+    fun setWipeOnTabCloseEnabled(enabled: Boolean) {
+        cachedWipeOnTabClose = enabled
+        prefs.edit { putBoolean(KEY_WIPE_ON_TAB_CLOSE, enabled) }
     }
 
     fun getCobaltInstanceUrl(): String = cachedCobaltUrl

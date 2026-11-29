@@ -80,4 +80,9 @@
         android:title="Download Video from Page"
         android:visible="false"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/action_settings"
+        app:showAsAction="never" />
 </menu>
