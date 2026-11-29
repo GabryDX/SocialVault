@@ -53,17 +53,25 @@ data class Platform(
 
     val host: String by lazy { extractHost(url) ?: url }
 
+    val normalizedDomains: List<String> by lazy {
+        if (allowedDomains.isNotEmpty()) {
+            allowedDomains.map { it.lowercase() }
+        } else {
+            val h = host.lowercase()
+            if (h.isNotEmpty()) listOf(h) else emptyList()
+        }
+    }
+
     fun isHostAllowed(host: String): Boolean {
         val lower = host.lowercase()
-        val domains = if (allowedDomains.isNotEmpty()) {
-            allowedDomains
-        } else {
-            val mainHost = extractHost(url) ?: return false
-            listOf(mainHost)
+        val domains = normalizedDomains
+        for (i in domains.indices) {
+            val domain = domains[i]
+            if (lower == domain || lower.endsWith(".$domain")) {
+                return true
+            }
         }
-        return domains.any { domain ->
-            lower == domain || lower.endsWith(".$domain")
-        }
+        return false
     }
 
     fun isDomainAllowed(targetUrl: String): Boolean {
@@ -72,7 +80,19 @@ data class Platform(
     }
 
     companion object {
+        private val hostCache = android.util.LruCache<String, String>(256)
+
         fun extractHost(urlString: String): String? {
+            val cached = hostCache.get(urlString)
+            if (cached != null) {
+                return cached.ifEmpty { null }
+            }
+            val parsed = parseHostInternal(urlString)
+            hostCache.put(urlString, parsed ?: "")
+            return parsed
+        }
+
+        private fun parseHostInternal(urlString: String): String? {
             return try {
                 val uri = URI(urlString)
                 val scheme = uri.scheme?.lowercase()

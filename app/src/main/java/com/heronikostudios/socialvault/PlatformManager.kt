@@ -270,7 +270,14 @@ class PlatformManager(private val context: Context) {
 
         fun findMatchingPlatform(platforms: List<Platform>, targetUrl: String): Platform? {
             val cleanUrl = normalizeUrl(targetUrl)
-            return platforms.find { platform -> platform.isDomainAllowed(cleanUrl) }
+            val host = Platform.extractHost(cleanUrl) ?: return null
+            for (i in platforms.indices) {
+                val platform = platforms[i]
+                if (platform.isHostAllowed(host)) {
+                    return platform
+                }
+            }
+            return null
         }
 
         fun findMatchingPreset(targetUrl: String): Platform? {

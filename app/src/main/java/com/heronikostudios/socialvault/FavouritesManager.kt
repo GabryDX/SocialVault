@@ -53,7 +53,7 @@ class FavouritesManager(private val prefs: SharedPreferences) {
             query: String = "",
             platformFilterKey: String? = null
         ): List<Favourite> {
-            val cleanQuery = query.trim().lowercase()
+            val cleanQuery = query.trim()
             val cleanPlatformKey = platformFilterKey?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
 
             if (cleanQuery.isEmpty() && cleanPlatformKey == null) {
@@ -63,9 +63,9 @@ class FavouritesManager(private val prefs: SharedPreferences) {
             return items.filter { fav ->
                 val matchesPlatform = cleanPlatformKey == null || platformKeyFor(fav) == cleanPlatformKey
                 val matchesQuery = cleanQuery.isEmpty() ||
-                    fav.title.lowercase().contains(cleanQuery) ||
-                    fav.url.lowercase().contains(cleanQuery) ||
-                    fav.platformName.lowercase().contains(cleanQuery)
+                    fav.title.contains(cleanQuery, ignoreCase = true) ||
+                    fav.url.contains(cleanQuery, ignoreCase = true) ||
+                    fav.platformName.contains(cleanQuery, ignoreCase = true)
                 matchesPlatform && matchesQuery
             }
         }

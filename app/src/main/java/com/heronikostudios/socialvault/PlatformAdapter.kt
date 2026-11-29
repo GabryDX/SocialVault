@@ -3,9 +3,9 @@ package com.heronikostudios.socialvault
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.heronikostudios.socialvault.databinding.ItemPlatformGridBinding
-import java.net.URI
 import java.util.Collections
 
 class PlatformAdapter(
@@ -15,8 +15,17 @@ class PlatformAdapter(
 ) : RecyclerView.Adapter<PlatformAdapter.PlatformViewHolder>() {
 
     fun updatePlatforms(newPlatforms: List<Platform>) {
+        val diffCallback = object : DiffUtil.Callback() {
+            override fun getOldListSize() = platforms.size
+            override fun getNewListSize() = newPlatforms.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+                platforms[oldPos].id == newPlatforms[newPos].id
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+                platforms[oldPos] == newPlatforms[newPos]
+        }
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
         platforms = newPlatforms.toMutableList()
-        notifyDataSetChanged()
+        diffResult.dispatchUpdatesTo(this)
     }
 
     fun onItemMove(fromPosition: Int, toPosition: Int) {

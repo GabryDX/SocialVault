@@ -90,7 +90,7 @@ class ExtractedImageAdapter(
 
     fun selectAll(select: Boolean) {
         images.forEach { it.isSelected = select }
-        notifyDataSetChanged()
+        notifyItemRangeChanged(0, images.size)
         onSelectionChanged()
     }
 

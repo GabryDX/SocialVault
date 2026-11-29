@@ -1,10 +1,10 @@
 package com.heronikostudios.socialvault
 
-import android.annotation.SuppressLint
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.heronikostudios.socialvault.databinding.ItemFavouriteBinding
 
@@ -15,10 +15,18 @@ class FavouriteAdapter(
     private val onFavouriteOptionsClick: (Favourite, View) -> Unit
 ) : RecyclerView.Adapter<FavouriteAdapter.FavouriteViewHolder>() {
 
-    @SuppressLint("NotifyDataSetChanged")
     fun updateFavourites(newFavourites: List<Favourite>) {
+        val diffCallback = object : DiffUtil.Callback() {
+            override fun getOldListSize() = favourites.size
+            override fun getNewListSize() = newFavourites.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+                favourites[oldPos].id == newFavourites[newPos].id
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+                favourites[oldPos] == newFavourites[newPos]
+        }
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
         favourites = newFavourites
-        notifyDataSetChanged()
+        diffResult.dispatchUpdatesTo(this)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FavouriteViewHolder {
@@ -44,8 +52,11 @@ class FavouriteAdapter(
             binding.tvFavTitle.text = favourite.title
             binding.tvFavUrl.text = favourite.url
 
-            val platform = platformManager.getPlatformById(favourite.platformId)
-                ?: platformManager.findMatchingPlatform(favourite.url)
+            val platform = if (favourite.platformId.isNotBlank()) {
+                platformManager.getPlatformById(favourite.platformId)
+            } else {
+                null
+            } ?: platformManager.findMatchingPlatform(favourite.url)
             val iconRes = platform?.iconResId ?: R.drawable.ic_globe
             binding.ivPlatformIcon.setImageResource(iconRes)
 

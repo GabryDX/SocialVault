@@ -23,7 +23,6 @@
     <string name="action_wipe_data">Wipe Data (Log Out)</string>
     <string name="action_browse_catalog">Browse App Catalog</string>
     <string name="action_add_custom_website">Add Custom Website</string>
-    <string name="action_clear_vault">Clear Vault</string>
     <string name="dashboard_vault_title">Your Vault</string>
     <string name="dashboard_vault_subtitle">Select an app to open a sandboxed tab.</string>
     <string name="empty_vault_title">Your Private Vault is empty</string>
@@ -44,9 +43,6 @@
     <string name="hint_allowed_domains">Comma or line-separated domains (e.g. amazon.it, paypal.com)</string>
     <string name="toast_domains_updated">Allowed domains updated for %s</string>
     <string name="toast_domains_invalid">Please keep at least one valid domain</string>
-    <string name="dialog_clear_vault_title">Clear All Apps from Vault?</string>
-    <string name="dialog_clear_vault_msg">Remove all apps from your home grid? You can re-add them anytime from the App Catalog.</string>
-    <string name="toast_vault_cleared">Vault cleared</string>
     <string name="dialog_clear_cache_title">Clear Cache for %s?</string>
     <string name="dialog_clear_cache_msg">Delete temporary web cache and media files for %s? Your login session and settings will remain intact.</string>
     <string name="dialog_wipe_data_title">Wipe All Data for %s?</string>
@@ -57,7 +53,6 @@
     <string name="toast_data_wiped">All data wiped for %s (logged out)</string>
     <string name="action_remove_platform">Remove from Dashboard</string>
     <string name="menu_full_screen">Full Screen Mode</string>
-    <string name="action_exit_full_screen">Exit Full Screen Mode</string>
     <string name="btn_exit_full_screen">Exit Full Screen</string>
     <string name="toast_full_screen_enabled">Full Screen Mode enabled (native app view)</string>
     <string name="toast_full_screen_disabled">Full Screen Mode disabled</string>
