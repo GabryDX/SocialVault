@@ -31,6 +31,9 @@ class TabManager {
         }
 
         activeTab = target
+        if (target.isSleeping) {
+            wakeTab(target)
+        }
         target.webView.apply {
             visibility = View.VISIBLE
             onResume()
@@ -38,6 +41,45 @@ class TabManager {
 
         onTabsChangedListener?.invoke()
         return target
+    }
+
+    fun putTabToSleep(tab: Tab) {
+        if (tab.isSleeping) return
+        tab.currentUrl = tab.webView.url ?: tab.currentUrl
+        tab.isSleeping = true
+        tab.webView.apply {
+            stopLoading()
+            onPause()
+            loadUrl("about:blank")
+            clearHistory()
+        }
+    }
+
+    fun wakeTab(tab: Tab) {
+        if (!tab.isSleeping) return
+        tab.isSleeping = false
+        tab.webView.apply {
+            onResume()
+            loadUrl(tab.currentUrl)
+        }
+    }
+
+    fun freezeInactiveTabs(activeId: String?, maxWarmCount: Int = 2) {
+        val backgroundTabs = _tabs.filter { it.id != activeId && !it.isSleeping }
+        if (backgroundTabs.size > maxWarmCount) {
+            val toSleep = backgroundTabs.take(backgroundTabs.size - maxWarmCount)
+            for (tab in toSleep) {
+                putTabToSleep(tab)
+            }
+        }
+    }
+
+    fun freezeAllInactiveTabs() {
+        for (tab in _tabs) {
+            if (tab.id != activeTab?.id && !tab.isSleeping) {
+                putTabToSleep(tab)
+            }
+        }
     }
 
     fun deselectCurrentTab() {

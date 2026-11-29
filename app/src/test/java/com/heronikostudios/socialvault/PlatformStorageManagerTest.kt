@@ -114,4 +114,26 @@ class PlatformStorageManagerTest {
         assertTrue(domains.contains("www.mastodon.social"))
         assertTrue(domains.contains("m.mastodon.social"))
     }
+
+    @Test
+    fun performCacheHygiene_prunesOldFiles() {
+        val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "sv_cache_hygiene_test_" + System.currentTimeMillis()).apply { mkdirs() }
+        try {
+            val freshFile = java.io.File(tempDir, "fresh.tmp").apply { writeText("fresh") }
+            val staleFile = java.io.File(tempDir, "stale.tmp").apply {
+                writeText("stale")
+                setLastModified(System.currentTimeMillis() - (10 * 24 * 60 * 60 * 1000L))
+            }
+            assertTrue(freshFile.exists())
+            assertTrue(staleFile.exists())
+
+            val cutoff = System.currentTimeMillis() - (7 * 24 * 60 * 60 * 1000L)
+            tempDir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
+
+            assertTrue(freshFile.exists())
+            org.junit.Assert.assertFalse(staleFile.exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

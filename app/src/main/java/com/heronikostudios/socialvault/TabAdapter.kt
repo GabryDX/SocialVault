@@ -32,6 +32,7 @@ class TabAdapter(
                 return oldTab.title == newTab.title &&
                     oldTab.currentUrl == newTab.currentUrl &&
                     oldTab.isEphemeral == newTab.isEphemeral &&
+                    oldTab.isSleeping == newTab.isSleeping &&
                     oldActive == newActive
             }
         }
@@ -62,7 +63,7 @@ class TabAdapter(
 
         fun bind(tab: Tab) {
             binding.tvTabTitle.text = tab.title.ifEmpty { tab.platform.name }
-            binding.tvTabUrl.text = tab.currentUrl
+            binding.tvTabUrl.text = if (tab.isSleeping) "💤 Sleeping • ${tab.currentUrl}" else tab.currentUrl
             binding.ivTabIcon.setImageResource(tab.platform.iconResId)
             binding.tvBurnerBadge.visibility = if (tab.isEphemeral) android.view.View.VISIBLE else android.view.View.GONE
 

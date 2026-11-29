@@ -8,6 +8,7 @@ import androidx.annotation.UiThread
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import java.io.File
 import java.net.URI
 import java.util.UUID
 
@@ -286,5 +287,29 @@ object PlatformStorageManager {
             WebStorage.getInstance().deleteAllData()
         } catch (_: Exception) {}
         onComplete?.invoke()
+    }
+
+    /**
+     * Purges temporary web cache directories and stale cached network responses older than the specified max age.
+     */
+    fun performCacheHygiene(context: Context, maxAgeDays: Int = 7) {
+        val cutoff = System.currentTimeMillis() - (maxAgeDays * 24 * 60 * 60 * 1000L)
+        fun pruneRecursive(dir: File) {
+            if (!dir.exists() || !dir.isDirectory) return
+            dir.listFiles()?.forEach { file ->
+                if (file.isDirectory) {
+                    pruneRecursive(file)
+                    if (file.listFiles()?.isEmpty() == true) {
+                        file.delete()
+                    }
+                } else if (file.lastModified() < cutoff) {
+                    file.delete()
+                }
+            }
+        }
+        try {
+            pruneRecursive(context.cacheDir)
+            pruneRecursive(context.codeCacheDir)
+        } catch (_: Exception) {}
     }
 }

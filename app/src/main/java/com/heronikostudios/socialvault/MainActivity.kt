@@ -3,6 +3,7 @@ package com.heronikostudios.socialvault
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -241,6 +242,14 @@ class MainActivity : AppCompatActivity() {
 
         Thread { MetadataStripper.cleanOldCache(this) }.start()
 
+        if (platformManager.isPrewarmEngineEnabled()) {
+            prewarmChromiumEngine()
+        }
+
+        if (platformManager.isCacheHygieneEnabled()) {
+            Thread { PlatformStorageManager.performCacheHygiene(this) }.start()
+        }
+
         setupInsets()
         setupDashboard()
         setupBottomNav()
@@ -258,6 +267,36 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingIntent(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            if (platformManager.isTabSleepingEnabled()) {
+                tabManager.freezeAllInactiveTabs()
+            }
+        }
+    }
+
+    private fun prewarmChromiumEngine() {
+        Thread {
+            try {
+                val platforms = platformManager.getAllPlatforms()
+                for (platform in platforms) {
+                    try {
+                        val host = Uri.parse(platform.url).host
+                        if (!host.isNullOrBlank()) {
+                            java.net.InetAddress.getAllByName(host)
+                        }
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
+        }.start()
+
+        try {
+            WebView.setWebContentsDebuggingEnabled(false)
+        } catch (_: Exception) {}
     }
 
     private var cachedCutoutTop = 0
@@ -725,6 +764,9 @@ class MainActivity : AppCompatActivity() {
     private fun switchToTab(tab: Tab) {
         hideFindInPage()
         tabManager.selectTab(tab.id)
+        if (platformManager.isTabSleepingEnabled()) {
+            tabManager.freezeInactiveTabs(tab.id)
+        }
         binding.dashboardView.visibility = View.GONE
         binding.webViewContainer.visibility = View.VISIBLE
         binding.btnShareLink.visibility = View.VISIBLE
