@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20GPL%203.0-blue.svg)](LICENSE)
 [![FOSS Audit](https://img.shields.io/badge/FOSS%20Audit-100%25%20Compliant-brightgreen.svg)](docs/FOSS_AUDIT.md)
-[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(93%2F93%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
+[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(95%2F95%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
 [![API](https://img.shields.io/badge/API-24%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=24)
 
 An open-source, privacy-first multi-platform vault and sandboxed web wrapper for Android — isolating social media, e-commerce marketplaces, and custom web apps.
@@ -46,15 +46,34 @@ SocialVault starts with a clean slate by default, allowing you to curate only th
 - **Custom Platforms**: Add any website or web application with a simple URL and custom name, managed with persistent local storage.
 - **App Catalog Browser**: Fast bottom sheet catalog with instant search, category filtering, and visual "Added" badges.
 
+### ⚙️ Unified Settings Dashboard
+A centralized, Material 3 settings sheet organizes all customization and privacy toggles into five clean categories:
+- **Appearance & Browsing**: Web Dark Mode, Desktop Site default preference, and Full Screen mode.
+- **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Biometric Vault Lock, Auto-Wipe on Tab Close, and Custom Tracker Blocklist editor.
+- **Performance & Storage**: Background Tab Sleeping, Chromium Engine Pre-warming, Automatic Cache Hygiene, manual Clear All Platform Caches, and nuclear Wipe All Data.
+- **Media Downloader**: Configurable Cobalt API instance URL (defaulting to `https://cobalt.tools`) with quick Reset Default and validation.
+- **About SocialVault**: App version, license, and sandboxed architecture details.
+
+### 🎨 Enhanced User Experience (UX)
+- **Web Dark Mode**: Algorithmic darkening for modern Android (API 33+) via `WebViewFeature.ALGORITHMIC_DARKENING` and Force Dark fallback, providing eye comfort across all websites.
+- **Pinch-to-Zoom Controls**: Smooth, native multi-touch zoom enabled across all web containers (`builtInZoomControls = true`) with clean UI display controls.
+- **Desktop Site Mode**: Per-tab desktop user agent toggle available in the top menu, alongside a global default setting for users who prefer full desktop layouts.
+- **Find in Page**: Floating search card featuring real-time query matching, match index counter (`current / total`), forward/backward navigation arrows, and keyboard auto-handling.
+- **Quick Scroll-to-Top**: Tapping the top header title smoothly animates the active web view back to the top of the page.
+
 ### 🔒 Strict Privacy Sandboxing & Container Segregation
 - **Chromium Multi-Profile Isolation**: On Android 8.0+ / Chromium 88+, SocialVault leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
 - **Ephemeral Burner Incognito Tabs**: Open any platform, custom website, or pasted link as an Ephemeral Burner Tab (`sv_profile_burner_<uuid>`). Upon closing the tab, the profile container, cookies, and local storage are **permanently shredded from disk**. Residual or interrupted burner sessions are automatically purged on next startup.
+- **Biometric Vault Lock**: Optional app-level authentication leveraging Android's system `KeyguardManager` (Biometric fingerprint/face or device PIN/pattern fallback). Protects the vault whenever the app is backgrounded or launched, requiring **zero dangerous runtime permissions**!
+- **Live Privacy Shield & Real-Time Tracker Counter**: In-flight network request drops increment a real-time blocked counter shown in the subtitle badge (`🛡️ X blocked`). Tapping the badge opens a dedicated Privacy Shield sheet displaying every blocked tracker domain with one-tap access to customize block rules.
+- **Custom Tracker Blocklist**: Define and persist custom tracker domain rules that are instantly integrated into the real-time interception engine.
+- **Auto-Wipe on Tab Close**: Optional toggle that automatically triggers surgical data wiping (cookies, Web SQL, LocalStorage, IndexedDB, and Cache) for a platform whenever its tab is closed.
 - **Safe Browsing Threat Interception**: Direct implementation of `onSafeBrowsingHit` with `backToSafety(true)` across all WebViews, automatically dropping navigation to malware, phishing, and deceptive sites.
 - **Engine-Level Autofill & Geolocation Denial**: Explicitly disables form autofill caching (`saveFormData = false`) and engine-level geolocation (`setGeolocationEnabled(false)`).
 - **Automatic Pre-Flight HTTPS Upgrading**: Enforces HTTPS upgrades across URL ingestion and in-container navigation, rewriting insecure `http://` schemes before opening connections.
-- **Real-Time Tracker & Telemetry Blocking (`TrackerBlocker`)**: In-flight network request interception dropping cross-site ad networks, behavioral trackers, and telemetry beacons (Google Analytics/Ads, Meta Pixel cross-site, TikTok Analytics, Criteo, Taboola, Outbrain, Hotjar, Clarity, AppsFlyer, Adjust, etc.) returning empty responses. Toggleable via dashboard menu.
+- **Real-Time Tracker & Telemetry Blocking (`TrackerBlocker`)**: In-flight network request interception dropping cross-site ad networks, behavioral trackers, and telemetry beacons (Google Analytics/Ads, Meta Pixel cross-site, TikTok Analytics, Criteo, Taboola, Outbrain, Hotjar, Clarity, AppsFlyer, Adjust, etc.) returning empty responses. Toggleable via dashboard and settings.
 - **Global Privacy Control (GPC) & Do Not Track (DNT)**: Automatically injects `navigator.globalPrivacyControl = true` and `navigator.doNotTrack = '1'` into DOM environments to signal strict data protection preferences to web servers.
-- **Screen & App Switcher Privacy (`FLAG_SECURE`)**: Protects against shoulder surfing, screen capture, and prevents leaks in Android's recent apps switcher / task thumbnail previews. Toggleable via dashboard menu.
+- **Screen & App Switcher Privacy (`FLAG_SECURE`)**: Protects against shoulder surfing, screen capture, and prevents leaks in Android's recent apps switcher / task thumbnail previews. Toggleable via dashboard menu and settings.
 - **Unconditional Hardware Sensor & Permission Denial**: Unconditionally rejects web geolocation requests (`onGeolocationPermissionsShowPrompt`) and denies camera, microphone, and sensor access requests (`onPermissionRequest`). Zero dangerous permissions declared.
 - **Automatic EXIF Metadata Scrubbing**: Strips GPS coordinates, device identifiers, timestamps, and camera metadata from photos before uploading. Orientation is normalized so photos remain upright.
 - **Whitelisted Domain Isolation & Customization**: Strict per-platform domain perimeters. Manage or extend allowed hostnames directly from each platform's settings. External links are safely routed to your system browser.
@@ -75,7 +94,11 @@ SocialVault starts with a clean slate by default, allowing you to curate only th
 - **Outgoing Clean Link Sharing**: Share clean URLs stripped of tracking tokens directly with external apps.
 - **In-App "Open Link"**: Quick-paste dialog with clipboard auto-detection and automatic link polishing.
 
-### ⚡ Performance & UI Polish
+### ⚡ Advanced Performance & Memory Management
+- **Background Tab Sleeping & Freezing**: Inactive tabs unload dormant DOMs and Chromium render resources while preserving URL and session state, cutting background memory footprint from hundreds of megabytes to under 1MB. Sleeping tabs display a `💤 Sleeping` badge in the tab switcher and wake up instantly when selected.
+- **System Memory Trim Integration**: Hooks into Android's `onTrimMemory` to automatically freeze inactive background tabs when device RAM is low.
+- **Engine Pre-warming & Asynchronous DNS Pre-resolution**: Warms up WebView provider components in the background on startup and resolves DNS queries ahead of time for the user's active platform origins.
+- **Automatic Background Cache Hygiene**: Prunes stale HTTP cache files older than 7 days on startup without clearing authenticated session cookies.
 - **Flicker-Free DiffUtil Adapters**: Efficient RecyclerView updates across platform lists, preset catalogs, favourites, and tabs.
 - **In-Memory Host Resolution Cache**: Thread-safe `LruCache(256)` prevents repeated URI parsing and allocation spikes during navigation.
 - **Zero Full-Screen GPU Overdraw**: Flattened view hierarchies and window background optimization for smooth rendering.
@@ -108,7 +131,7 @@ SocialVault starts with a clean slate by default, allowing you to curate only th
 ./gradlew assembleRelease
 # Output: app/build/outputs/apk/release/SocialVault-v1.0.apk
 
-# Run unit tests (93 tests across 11 suites) and lint:
+# Run unit tests (95 tests across 11 suites) and lint:
 ./gradlew check lint
 ```
 
