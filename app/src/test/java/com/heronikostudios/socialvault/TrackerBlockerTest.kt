@@ -87,4 +87,18 @@ class TrackerBlockerTest {
         assertFalse(TrackerBlocker.isTrackerHost("twitter.com"))
         assertFalse(TrackerBlocker.isTrackerHost("reddit.com"))
     }
+
+    @Test
+    fun customTrackerDomains_blocksUserDefinedRules() {
+        TrackerBlocker.setCustomTrackerDomains(setOf("custom-tracker.com", "telemetry-beacon.org"))
+        try {
+            assertTrue(TrackerBlocker.isTracker("https://custom-tracker.com/track"))
+            assertTrue(TrackerBlocker.isTracker("https://sub.custom-tracker.com/pixel.gif"))
+            assertTrue(TrackerBlocker.isTracker("https://telemetry-beacon.org/log"))
+            assertFalse(TrackerBlocker.isTracker("https://benign-site.com/home"))
+        } finally {
+            TrackerBlocker.setCustomTrackerDomains(emptySet())
+        }
+        assertFalse(TrackerBlocker.isTracker("https://custom-tracker.com/track"))
+    }
 }

@@ -1,6 +1,8 @@
 package com.heronikostudios.socialvault
 
 import android.webkit.WebView
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 
 data class Tab(
     val id: String,
@@ -11,5 +13,7 @@ data class Tab(
     val isEphemeral: Boolean = false,
     val ephemeralProfileName: String? = null,
     var isDesktopMode: Boolean = false,
-    var isSleeping: Boolean = false
+    var isSleeping: Boolean = false,
+    val blockedTrackersCount: AtomicInteger = AtomicInteger(0),
+    val blockedDomains: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 )

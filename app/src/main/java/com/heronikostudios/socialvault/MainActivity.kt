@@ -1,6 +1,7 @@
 package com.heronikostudios.socialvault
 
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
@@ -40,7 +41,10 @@ import androidx.webkit.SafeBrowsingResponseCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewClientCompat
 import java.io.ByteArrayInputStream
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -204,6 +208,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private var isVaultLocked: Boolean = false
+    private var isAuthenticating: Boolean = false
+
+    private val vaultAuthLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            isAuthenticating = false
+            if (result.resultCode == RESULT_OK) {
+                isVaultLocked = false
+            } else {
+                finish()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -261,6 +278,11 @@ class MainActivity : AppCompatActivity() {
 
         showDashboard()
         handleIncomingIntent(intent)
+
+        if (platformManager.isBiometricLockEnabled()) {
+            isVaultLocked = true
+            checkVaultLock()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -276,6 +298,27 @@ class MainActivity : AppCompatActivity() {
             if (platformManager.isTabSleepingEnabled()) {
                 tabManager.freezeAllInactiveTabs()
             }
+        }
+    }
+
+    private fun checkVaultLock() {
+        if (!platformManager.isBiometricLockEnabled() || !isVaultLocked || isAuthenticating) return
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (keyguardManager?.isDeviceSecure != true) {
+            isVaultLocked = false
+            return
+        }
+
+        @Suppress("DEPRECATION")
+        val intent = keyguardManager.createConfirmDeviceCredentialIntent(
+            "SocialVault Locked",
+            "Authenticate with fingerprint, face, or PIN to unlock your vault"
+        )
+        if (intent != null) {
+            isAuthenticating = true
+            vaultAuthLauncher.launch(intent)
+        } else {
+            isVaultLocked = false
         }
     }
 
@@ -483,7 +526,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.tvHeaderTitle.setOnClickListener(headerScrollListener)
-        binding.tvHeaderSubtitle.setOnClickListener(headerScrollListener)
+        binding.tvHeaderSubtitle.setOnClickListener {
+            val activeTab = tabManager.activeTab
+            if (activeTab != null && binding.webViewContainer.visibility == View.VISIBLE && activeTab.blockedTrackersCount.get() > 0) {
+                showPrivacyShieldSheet(activeTab)
+            } else {
+                headerScrollListener.onClick(it)
+            }
+        }
 
         binding.btnShareLink.setOnClickListener {
             shareCurrentLink(copyOnly = false)
@@ -674,6 +724,11 @@ class MainActivity : AppCompatActivity() {
             updateTabBadge()
             updateNavButtons()
         }
+        tabManager.onTabClosedListener = { tab ->
+            if (platformManager.isWipeOnTabCloseEnabled()) {
+                PlatformStorageManager.wipeDataForPlatform(this, tab.platform)
+            }
+        }
     }
 
     private fun updateTabBadge() {
@@ -774,7 +829,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnOpenLink.visibility = View.GONE
         binding.btnAddPlatform.visibility = View.GONE
         binding.tvHeaderTitle.text = tab.title.ifEmpty { tab.platform.name }
-        binding.tvHeaderSubtitle.text = if (tab.isEphemeral) getString(R.string.subtitle_burner_tab) else tab.platform.url
+        updatePrivacyShieldSubtitle(tab)
         updateNavButtons()
         updateFavouriteButtonState()
         if (platformManager.isFullScreenEnabled()) {
@@ -1174,6 +1229,14 @@ class MainActivity : AppCompatActivity() {
                 if (platformManager.isBlockTrackersEnabled()) {
                     val uri = request?.url
                     if (uri != null && TrackerBlocker.isTracker(uri, platform)) {
+                        val matchingTab = tabManager.tabs.find { it.webView == view }
+                        matchingTab?.let { tab ->
+                            tab.blockedTrackersCount.incrementAndGet()
+                            uri.host?.let { tab.blockedDomains.add(it) }
+                            if (tabManager.activeTab?.id == tab.id) {
+                                runOnUiThread { updatePrivacyShieldSubtitle(tab) }
+                            }
+                        }
                         return WebResourceResponse(
                             "text/plain",
                             "UTF-8",
@@ -1374,6 +1437,114 @@ class MainActivity : AppCompatActivity() {
         tabManager.activeTab?.webView?.clearMatches()
     }
 
+    private fun updatePrivacyShieldSubtitle(tab: Tab) {
+        val blockedCount = tab.blockedTrackersCount.get()
+        binding.tvHeaderSubtitle.text = when {
+            tab.isEphemeral && blockedCount > 0 -> "🔥 Burner • 🛡️ $blockedCount blocked"
+            tab.isEphemeral -> getString(R.string.subtitle_burner_tab)
+            blockedCount > 0 -> "🛡️ $blockedCount blocked • ${tab.platform.url}"
+            else -> tab.platform.url
+        }
+    }
+
+    private fun showPrivacyShieldSheet(tab: Tab) {
+        val dialog = BottomSheetDialog(this)
+        val blockedCount = tab.blockedTrackersCount.get()
+        val domainsList = synchronized(tab.blockedDomains) { tab.blockedDomains.toList().sorted() }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 36, 48, 48)
+        }
+
+        val title = TextView(this).apply {
+            text = "🛡️ Live Privacy Shield"
+            textSize = 20f
+            setTextColor(getColor(R.color.on_surface))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        val desc = TextView(this).apply {
+            text = if (blockedCount == 1) {
+                "1 tracker request blocked on this tab."
+            } else {
+                "$blockedCount tracker and telemetry requests blocked on this tab."
+            }
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 13f
+            setPadding(0, 8, 0, 20)
+        }
+        container.addView(title)
+        container.addView(desc)
+
+        if (domainsList.isNotEmpty()) {
+            val listHeader = TextView(this).apply {
+                text = "BLOCKED TRACKER DOMAINS"
+                setTextColor(getColor(R.color.accent))
+                textSize = 11f
+                letterSpacing = 0.08f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 0, 0, 10)
+            }
+            container.addView(listHeader)
+
+            for (d in domainsList) {
+                val item = TextView(this).apply {
+                    text = "• $d"
+                    setTextColor(getColor(R.color.on_surface))
+                    textSize = 14f
+                    setPadding(0, 4, 0, 4)
+                }
+                container.addView(item)
+            }
+        }
+
+        val btnCustomBlocklist = com.google.android.material.button.MaterialButton(this).apply {
+            text = "Manage Custom Blocklist"
+            setOnClickListener {
+                dialog.dismiss()
+                showCustomBlocklistDialog()
+            }
+            val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 32
+            }
+            layoutParams = params
+        }
+        container.addView(btnCustomBlocklist)
+
+        dialog.setContentView(container)
+        dialog.show()
+    }
+
+    private fun showCustomBlocklistDialog() {
+        val currentRules = platformManager.getCustomTrackers().joinToString("\n")
+        val input = EditText(this).apply {
+            hint = "e.g. adservice.google.com\ntracker.example.com"
+            setText(currentRules)
+            minLines = 4
+            maxLines = 10
+            setTextColor(getColor(R.color.on_surface))
+            setHintTextColor(Color.parseColor("#64748B"))
+            background = null
+            setPadding(32, 24, 32, 24)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Custom Tracker Blocklist")
+            .setMessage("Enter domain names to block (one per line or separated by commas). Requests matching these domains or subdomains will be dropped.")
+            .setView(input)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val lines = input.text.toString().split("\n", ",")
+                    .map { it.trim().lowercase() }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                platformManager.setCustomTrackers(lines)
+                val count = lines.size
+                Toast.makeText(this, "Saved $count custom tracker rule(s)", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
     private fun showTabSwitcherDialog() {
         val dialog = BottomSheetDialog(this)
         val sheetBinding = LayoutTabSwitcherSheetBinding.inflate(layoutInflater)
@@ -1500,6 +1671,10 @@ class MainActivity : AppCompatActivity() {
         sheetBinding.switchWipeOnTabClose.isChecked = platformManager.isWipeOnTabCloseEnabled()
         sheetBinding.switchWipeOnTabClose.setOnCheckedChangeListener { _, isChecked ->
             platformManager.setWipeOnTabCloseEnabled(isChecked)
+        }
+
+        sheetBinding.btnManageCustomTrackers.setOnClickListener {
+            showCustomBlocklistDialog()
         }
 
         // Performance & Storage
@@ -3387,8 +3562,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (platformManager.isBiometricLockEnabled() && isVaultLocked) {
+            checkVaultLock()
+        }
         tabManager.activeTab?.webView?.onResume()
         CookieManager.getInstance().flush()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (platformManager.isBiometricLockEnabled()) {
+            isVaultLocked = true
+        }
     }
 
     override fun onPause() {

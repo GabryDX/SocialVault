@@ -11,6 +11,7 @@ class TabManager {
         private set
 
     var onTabsChangedListener: (() -> Unit)? = null
+    var onTabClosedListener: ((Tab) -> Unit)? = null
 
     fun addTab(tab: Tab): Tab {
         _tabs.add(tab)
@@ -122,6 +123,7 @@ class TabManager {
         }
 
         onTabsChangedListener?.invoke()
+        onTabClosedListener?.invoke(removed)
         return removed
     }
 
@@ -136,6 +138,7 @@ class TabManager {
             if (tab.isEphemeral && tab.ephemeralProfileName != null) {
                 PlatformStorageManager.destroyEphemeralProfile(tab.ephemeralProfileName)
             }
+            onTabClosedListener?.invoke(tab)
         }
         _tabs.clear()
         activeTab = null

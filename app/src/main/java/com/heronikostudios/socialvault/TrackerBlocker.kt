@@ -53,6 +53,14 @@ object TrackerBlocker {
         "connect.facebook.net"
     )
 
+    @Volatile private var customTrackerDomains = setOf<String>()
+
+    fun setCustomTrackerDomains(domains: Set<String>) {
+        customTrackerDomains = domains.map { it.trim().lowercase().removePrefix("www.") }.filter { it.isNotBlank() }.toSet()
+    }
+
+    fun getCustomTrackerDomains(): Set<String> = customTrackerDomains
+
     val EMPTY_BYTES = ByteArray(0)
 
     /**
@@ -83,6 +91,11 @@ object TrackerBlocker {
      * Runs in O(1) time per segment (at most 2-3 set lookups) instead of linear scan.
      */
     fun isTrackerHost(host: String, currentPlatform: Platform? = null): Boolean {
+        // 0. Check custom user-defined tracker rules
+        if (customTrackerDomains.isNotEmpty() && matchesTrackerDomain(host, customTrackerDomains)) {
+            return true
+        }
+
         // 1. Check universal tracker domains hierarchically
         if (matchesTrackerDomain(host, UNIVERSAL_TRACKER_DOMAINS)) {
             return true
