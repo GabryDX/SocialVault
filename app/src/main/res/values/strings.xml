@@ -158,4 +158,10 @@
     <string name="checkbox_burner_tab">Open in Burner Tab (Incognito)</string>
     <string name="badge_burner">BURNER</string>
     <string name="subtitle_burner_tab">🔥 Burner Container (Ephemeral)</string>
+    <string name="action_find_in_page">Find in Page</string>
+    <string name="hint_find_in_page">Find in page…</string>
+    <string name="menu_desktop_site">Desktop Site</string>
+    <string name="toast_desktop_site_enabled">Desktop site requested</string>
+    <string name="toast_desktop_site_disabled">Mobile site requested</string>
+    <string name="action_settings">Settings</string>
 </resources>

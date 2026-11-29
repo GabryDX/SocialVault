@@ -22,6 +22,8 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedBlockTrackers: Boolean = true
     @Volatile private var cachedSecureScreen: Boolean = false
     @Volatile private var cachedThirdPartyCookies: Boolean = false
+    @Volatile private var cachedWebDarkMode: Boolean = true
+    @Volatile private var cachedDesktopDefault: Boolean = false
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
     init {
@@ -32,6 +34,8 @@ class PlatformManager(private val context: Context) {
         cachedBlockTrackers = prefs.getBoolean(KEY_BLOCK_TRACKERS, true)
         cachedSecureScreen = prefs.getBoolean(KEY_SECURE_SCREEN, false)
         cachedThirdPartyCookies = prefs.getBoolean(KEY_THIRD_PARTY_COOKIES, false)
+        cachedWebDarkMode = prefs.getBoolean(KEY_WEB_DARK_MODE, true)
+        cachedDesktopDefault = prefs.getBoolean(KEY_DESKTOP_DEFAULT, false)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
             ?.takeIf { it.isNotBlank() }?.trim()?.trimEnd('/') ?: DEFAULT_COBALT_INSTANCE
     }
@@ -45,6 +49,8 @@ class PlatformManager(private val context: Context) {
         private const val KEY_BLOCK_TRACKERS = "pref_block_trackers"
         private const val KEY_SECURE_SCREEN = "pref_secure_screen"
         private const val KEY_THIRD_PARTY_COOKIES = "pref_third_party_cookies"
+        private const val KEY_WEB_DARK_MODE = "pref_web_dark_mode"
+        private const val KEY_DESKTOP_DEFAULT = "pref_desktop_default"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
 
@@ -486,6 +492,20 @@ class PlatformManager(private val context: Context) {
     fun setThirdPartyCookiesEnabled(enabled: Boolean) {
         cachedThirdPartyCookies = enabled
         prefs.edit { putBoolean(KEY_THIRD_PARTY_COOKIES, enabled) }
+    }
+
+    fun isWebDarkModeEnabled(): Boolean = cachedWebDarkMode
+
+    fun setWebDarkModeEnabled(enabled: Boolean) {
+        cachedWebDarkMode = enabled
+        prefs.edit { putBoolean(KEY_WEB_DARK_MODE, enabled) }
+    }
+
+    fun isDesktopDefaultEnabled(): Boolean = cachedDesktopDefault
+
+    fun setDesktopDefaultEnabled(enabled: Boolean) {
+        cachedDesktopDefault = enabled
+        prefs.edit { putBoolean(KEY_DESKTOP_DEFAULT, enabled) }
     }
 
     fun getCobaltInstanceUrl(): String = cachedCobaltUrl

@@ -9,5 +9,6 @@ data class Tab(
     var title: String = platform.name,
     var currentUrl: String = platform.url,
     val isEphemeral: Boolean = false,
-    val ephemeralProfileName: String? = null
+    val ephemeralProfileName: String? = null,
+    var isDesktopMode: Boolean = false
 )

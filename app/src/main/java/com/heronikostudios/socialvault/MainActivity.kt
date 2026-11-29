@@ -11,8 +11,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.TextWatcher
 import android.text.style.RelativeSizeSpan
 import android.view.MotionEvent
 import android.view.View
@@ -20,6 +22,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.SoundEffectConstants
+import android.view.inputmethod.InputMethodManager
 import kotlin.math.hypot
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -79,6 +82,8 @@ import java.util.UUID
 class MainActivity : AppCompatActivity() {
 
     companion object {
+        private const val DESKTOP_USER_AGENT =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
         private const val PRIVACY_INJECTION_SCRIPT =
             """(function(){try{if(!window.__gpc_injected){window.__gpc_injected=true;Object.defineProperty(navigator,'globalPrivacyControl',{value:true,writable:false,configurable:false});Object.defineProperty(navigator,'doNotTrack',{value:'1',writable:false,configurable:false});}if(!document.getElementById('__sv_safe_area_fix')){const s=document.createElement('style');s.id='__sv_safe_area_fix';s.textContent=':root { --safe-area-inset-bottom: 0px !important; --sab: 0px !important; }';(document.head||document.documentElement).appendChild(s);}if(window.visualViewport&&!window.__sv_viewport_bound){window.__sv_viewport_bound=true;window.visualViewport.addEventListener('resize',function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){if(a.scrollIntoViewIfNeeded){a.scrollIntoViewIfNeeded();}else{a.scrollIntoView({block:'nearest'});}}});}}catch(e){}})();"""
         private const val DETECT_VIDEO_ORIENTATION_SCRIPT =
@@ -242,6 +247,7 @@ class MainActivity : AppCompatActivity() {
         setupTabListener()
 
         setupFullScreenControls()
+        setupFindInPage()
 
         showDashboard()
         handleIncomingIntent(intent)
@@ -430,6 +436,15 @@ class MainActivity : AppCompatActivity() {
 
         updateDashboardFavourites()
 
+        val headerScrollListener = View.OnClickListener {
+            val activeWeb = tabManager.activeTab?.webView
+            if (activeWeb != null && binding.webViewContainer.visibility == View.VISIBLE) {
+                activeWeb.evaluateJavascript("window.scrollTo({top: 0, behavior: 'smooth'});", null)
+            }
+        }
+        binding.tvHeaderTitle.setOnClickListener(headerScrollListener)
+        binding.tvHeaderSubtitle.setOnClickListener(headerScrollListener)
+
         binding.btnShareLink.setOnClickListener {
             shareCurrentLink(copyOnly = false)
         }
@@ -478,6 +493,11 @@ class MainActivity : AppCompatActivity() {
             }
             popup.menu.findItem(R.id.menu_download_images)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_download_video)?.isVisible = isTabOpen
+            popup.menu.findItem(R.id.menu_find_in_page)?.isVisible = isTabOpen
+            popup.menu.findItem(R.id.menu_desktop_site)?.apply {
+                isVisible = isTabOpen
+                isChecked = tabManager.activeTab?.isDesktopMode ?: false
+            }
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.menu_share_link -> {
@@ -554,6 +574,21 @@ class MainActivity : AppCompatActivity() {
                         tabManager.activeTab?.webView?.let { extractAndDownloadVideo(it) }
                         true
                     }
+                    R.id.menu_find_in_page -> {
+                        showFindInPage()
+                        true
+                    }
+                    R.id.menu_desktop_site -> {
+                        val tab = tabManager.activeTab ?: return@setOnMenuItemClickListener true
+                        val newMode = !tab.isDesktopMode
+                        tab.isDesktopMode = newMode
+                        item.isChecked = newMode
+                        applyDesktopMode(tab.webView, newMode)
+                        tab.webView.reload()
+                        val msg = if (newMode) getString(R.string.toast_desktop_site_enabled) else getString(R.string.toast_desktop_site_disabled)
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                        true
+                    }
                     else -> false
                 }
             }
@@ -626,6 +661,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showDashboard() {
+        hideFindInPage()
         tabManager.deselectCurrentTab()
         applyFullScreenMode(false)
         binding.webViewContainer.visibility = View.GONE
@@ -654,6 +690,8 @@ class MainActivity : AppCompatActivity() {
             null
         }
         val webView = createConfiguredWebView(platform, isEphemeral, ephemeralProfileName)
+        val defaultDesktop = platformManager.isDesktopDefaultEnabled()
+        applyDesktopMode(webView, defaultDesktop)
         val tab = Tab(
             id = UUID.randomUUID().toString(),
             platform = platform,
@@ -661,7 +699,8 @@ class MainActivity : AppCompatActivity() {
             title = if (isEphemeral) "🔥 ${platform.name}" else platform.name,
             currentUrl = urlToLoad,
             isEphemeral = isEphemeral,
-            ephemeralProfileName = ephemeralProfileName
+            ephemeralProfileName = ephemeralProfileName,
+            isDesktopMode = defaultDesktop
         )
 
         binding.webViewContainer.addView(
@@ -679,6 +718,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchToTab(tab: Tab) {
+        hideFindInPage()
         tabManager.selectTab(tab.id)
         binding.dashboardView.visibility = View.GONE
         binding.webViewContainer.visibility = View.VISIBLE
@@ -740,7 +780,12 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             saveFormData = false
             setGeolocationEnabled(false)
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
         }
+
+        applyWebDarkMode(webView.settings)
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
             WebSettingsCompat.setSafeBrowsingEnabled(webView.settings, true)
@@ -1178,7 +1223,9 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (customView != null) {
+                if (binding.cardFindInPage.visibility == View.VISIBLE) {
+                    hideFindInPage()
+                } else if (customView != null) {
                     hideCustomView()
                 } else {
                     val active = tabManager.activeTab
@@ -1198,6 +1245,86 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun applyWebDarkMode(settings: WebSettings) {
+        val darkModePref = platformManager.isWebDarkModeEnabled()
+        val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val shouldDarken = darkModePref && isNightMode
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, shouldDarken)
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            @Suppress("DEPRECATION")
+            WebSettingsCompat.setForceDark(
+                settings,
+                if (shouldDarken) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
+            )
+        }
+    }
+
+    private fun applyDesktopMode(webView: WebView, enableDesktop: Boolean) {
+        if (enableDesktop) {
+            webView.settings.userAgentString = DESKTOP_USER_AGENT
+        } else {
+            webView.settings.userAgentString = null
+        }
+        webView.settings.useWideViewPort = true
+        webView.settings.loadWithOverviewMode = true
+    }
+
+    private fun setupFindInPage() {
+        binding.btnFindClose.setOnClickListener {
+            hideFindInPage()
+        }
+        binding.btnFindNext.setOnClickListener {
+            tabManager.activeTab?.webView?.findNext(true)
+        }
+        binding.btnFindPrev.setOnClickListener {
+            tabManager.activeTab?.webView?.findNext(false)
+        }
+        binding.etFindInPage.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString().orEmpty()
+                val webView = tabManager.activeTab?.webView ?: return
+                if (query.isBlank()) {
+                    webView.clearMatches()
+                    binding.tvFindMatchesCount.text = "0/0"
+                } else {
+                    webView.findAllAsync(query)
+                }
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+    }
+
+    private fun showFindInPage() {
+        val tab = tabManager.activeTab ?: return
+        binding.cardFindInPage.visibility = View.VISIBLE
+        binding.etFindInPage.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        @Suppress("DEPRECATION")
+        imm?.showSoftInput(binding.etFindInPage, InputMethodManager.SHOW_IMPLICIT)
+
+        tab.webView.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
+            if (numberOfMatches == 0) {
+                binding.tvFindMatchesCount.text = "0/0"
+            } else {
+                binding.tvFindMatchesCount.text = "${activeMatchOrdinal + 1}/$numberOfMatches"
+            }
+        }
+        val currentText = binding.etFindInPage.text?.toString().orEmpty()
+        if (currentText.isNotBlank()) {
+            tab.webView.findAllAsync(currentText)
+        }
+    }
+
+    private fun hideFindInPage() {
+        binding.cardFindInPage.visibility = View.GONE
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etFindInPage.windowToken, 0)
+        binding.etFindInPage.text?.clear()
+        tabManager.activeTab?.webView?.clearMatches()
     }
 
     private fun showTabSwitcherDialog() {
@@ -2346,7 +2473,12 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             saveFormData = false
             setGeolocationEnabled(false)
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
         }
+
+        applyWebDarkMode(webView.settings)
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
             WebSettingsCompat.setSafeBrowsingEnabled(webView.settings, true)

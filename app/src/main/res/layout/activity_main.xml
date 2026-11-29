@@ -368,6 +368,88 @@
                 app:indicatorColor="@color/accent"
                 app:trackColor="@android:color/transparent" />
 
+            <!-- Floating Find in Page Search Bar -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFindInPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="@color/surface"
+                app:strokeColor="@color/surface_variant"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_search"
+                        app:tint="#94A3B8"
+                        android:contentDescription="Search" />
+
+                    <EditText
+                        android:id="@+id/etFindInPage"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:background="@android:color/transparent"
+                        android:hint="@string/hint_find_in_page"
+                        android:textColor="@color/on_surface"
+                        android:textColorHint="#64748B"
+                        android:textSize="14sp"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1" />
+
+                    <TextView
+                        android:id="@+id/tvFindMatchesCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0/0"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp"
+                        android:paddingHorizontal="6dp" />
+
+                    <ImageButton
+                        android:id="@+id/btnFindPrev"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_chevron_up"
+                        app:tint="@color/on_surface"
+                        android:contentDescription="Previous match" />
+
+                    <ImageButton
+                        android:id="@+id/btnFindNext"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_chevron_down"
+                        app:tint="@color/on_surface"
+                        android:contentDescription="Next match" />
+
+                    <ImageButton
+                        android:id="@+id/btnFindClose"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_close"
+                        app:tint="@color/on_surface"
+                        android:contentDescription="Close find in page" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Fullscreen Video Container -->
             <FrameLayout
                 android:id="@+id/customViewContainer"
