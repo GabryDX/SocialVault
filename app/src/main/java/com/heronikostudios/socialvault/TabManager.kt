@@ -61,6 +61,10 @@ class TabManager {
             destroy()
         }
 
+        if (removed.isEphemeral && removed.ephemeralProfileName != null) {
+            PlatformStorageManager.destroyEphemeralProfile(removed.ephemeralProfileName)
+        }
+
         if (activeTab?.id == tabId) {
             activeTab = if (_tabs.isNotEmpty()) {
                 val nextIndex = (index - 1).coerceAtLeast(0)
@@ -86,6 +90,9 @@ class TabManager {
                 visibility = View.GONE
                 (parent as? android.view.ViewGroup)?.removeView(this)
                 destroy()
+            }
+            if (tab.isEphemeral && tab.ephemeralProfileName != null) {
+                PlatformStorageManager.destroyEphemeralProfile(tab.ephemeralProfileName)
             }
         }
         _tabs.clear()

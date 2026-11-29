@@ -42,6 +42,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
+import com.google.android.material.checkbox.MaterialCheckBox
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -229,6 +230,8 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             WebViewCompat.startSafeBrowsing(this) { _ -> }
         }
+
+        PlatformStorageManager.cleanOrphanedBurnerProfiles()
 
         Thread { MetadataStripper.cleanOldCache(this) }.start()
 
@@ -639,15 +642,26 @@ class MainActivity : AppCompatActivity() {
         updateDashboardFavourites()
     }
 
-    private fun openPlatformInNewTab(platform: Platform, targetUrl: String? = null) {
+    private fun openPlatformInNewTab(
+        platform: Platform,
+        targetUrl: String? = null,
+        isEphemeral: Boolean = false
+    ) {
         val urlToLoad = targetUrl ?: platform.url
-        val webView = createConfiguredWebView(platform)
+        val ephemeralProfileName = if (isEphemeral) {
+            PlatformStorageManager.generateBurnerProfileName()
+        } else {
+            null
+        }
+        val webView = createConfiguredWebView(platform, isEphemeral, ephemeralProfileName)
         val tab = Tab(
             id = UUID.randomUUID().toString(),
             platform = platform,
             webView = webView,
-            title = platform.name,
-            currentUrl = urlToLoad
+            title = if (isEphemeral) "🔥 ${platform.name}" else platform.name,
+            currentUrl = urlToLoad,
+            isEphemeral = isEphemeral,
+            ephemeralProfileName = ephemeralProfileName
         )
 
         binding.webViewContainer.addView(
@@ -672,8 +686,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnFavourite.visibility = View.VISIBLE
         binding.btnOpenLink.visibility = View.GONE
         binding.btnAddPlatform.visibility = View.GONE
-        binding.tvHeaderTitle.text = tab.platform.name
-        binding.tvHeaderSubtitle.text = tab.platform.url
+        binding.tvHeaderTitle.text = tab.title.ifEmpty { tab.platform.name }
+        binding.tvHeaderSubtitle.text = if (tab.isEphemeral) getString(R.string.subtitle_burner_tab) else tab.platform.url
         updateNavButtons()
         updateFavouriteButtonState()
         if (platformManager.isFullScreenEnabled()) {
@@ -684,7 +698,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled", "MissingOnRenderProcessGone")
-    private fun createConfiguredWebView(platform: Platform): WebView {
+    private fun createConfiguredWebView(
+        platform: Platform,
+        isEphemeral: Boolean = false,
+        ephemeralProfileName: String? = null
+    ): WebView {
         val webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -695,11 +713,18 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        val cookieManager = PlatformStorageManager.getCookieManagerForPlatform(platform)
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profileName = PlatformStorageManager.getProfileName(platform)
-            val profile = ProfileStore.getInstance().getOrCreateProfile(profileName)
+        val cookieManager = if (isEphemeral && ephemeralProfileName != null && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            val profile = ProfileStore.getInstance().getOrCreateProfile(ephemeralProfileName)
             WebViewCompat.setProfile(webView, profile.name)
+            profile.cookieManager
+        } else {
+            val cm = PlatformStorageManager.getCookieManagerForPlatform(platform)
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                val profileName = PlatformStorageManager.getProfileName(platform)
+                val profile = ProfileStore.getInstance().getOrCreateProfile(profileName)
+                WebViewCompat.setProfile(webView, profile.name)
+            }
+            cm
         }
 
         with(webView.settings) {
@@ -898,9 +923,9 @@ class MainActivity : AppCompatActivity() {
                 super.onReceivedTitle(view, title)
                 val currentTab = tabManager.tabs.find { it.webView == view }
                 if (currentTab != null && !title.isNullOrBlank()) {
-                    currentTab.title = title
+                    currentTab.title = if (currentTab.isEphemeral) "🔥 $title" else title
                     if (tabManager.activeTab == currentTab) {
-                        binding.tvHeaderTitle.text = title
+                        binding.tvHeaderTitle.text = currentTab.title
                     }
                 }
             }
@@ -1365,6 +1390,11 @@ class MainActivity : AppCompatActivity() {
                     openPlatformInNewTab(platform)
                     true
                 }
+                R.id.action_open_burner_tab -> {
+                    openPlatformInNewTab(platform, isEphemeral = true)
+                    Toast.makeText(this, getString(R.string.toast_burner_tab_opened, platform.name), Toast.LENGTH_SHORT).show()
+                    true
+                }
                 R.id.action_manage_domains -> {
                     showManageDomainsDialog(platform)
                     true
@@ -1766,15 +1796,16 @@ class MainActivity : AppCompatActivity() {
             .setView(dialogView)
             .setPositiveButton(R.string.btn_open) { _, _ ->
                 val inputUrl = etOpenUrl.text?.toString()?.trim() ?: ""
+                val isBurner = dialogView.findViewById<MaterialCheckBox>(R.id.cbBurnerMode)?.isChecked == true
                 if (inputUrl.isNotEmpty()) {
-                    openSocialUrlIfSupported(inputUrl)
+                    openSocialUrlIfSupported(inputUrl, isBurner = isBurner)
                 }
             }
             .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
 
-    private fun openSocialUrlIfSupported(rawUrl: String): Boolean {
+    private fun openSocialUrlIfSupported(rawUrl: String, isBurner: Boolean = false): Boolean {
         val normalizedUrl = platformManager.normalizeUrl(rawUrl)
         val urlToOpen = if (platformManager.isPolishUrlsEnabled()) {
             val result = UrlPolisher.polishUrl(normalizedUrl)
@@ -1793,7 +1824,10 @@ class MainActivity : AppCompatActivity() {
         }
         val matchedPlatform = platformManager.findMatchingPlatform(urlToOpen)
         if (matchedPlatform != null) {
-            openPlatformInNewTab(matchedPlatform, urlToOpen)
+            openPlatformInNewTab(matchedPlatform, urlToOpen, isEphemeral = isBurner)
+            if (isBurner) {
+                Toast.makeText(this, getString(R.string.toast_burner_tab_opened, matchedPlatform.name), Toast.LENGTH_SHORT).show()
+            }
             return true
         }
 
@@ -1806,7 +1840,10 @@ class MainActivity : AppCompatActivity() {
                     platformManager.addPlatform(matchedPreset)
                     platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
                     updatePlatformsEmptyState()
-                    openPlatformInNewTab(matchedPreset, urlToOpen)
+                    openPlatformInNewTab(matchedPreset, urlToOpen, isEphemeral = isBurner)
+                    if (isBurner) {
+                        Toast.makeText(this, getString(R.string.toast_burner_tab_opened, matchedPreset.name), Toast.LENGTH_SHORT).show()
+                    }
                 }
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show()
@@ -1817,6 +1854,19 @@ class MainActivity : AppCompatActivity() {
             Uri.parse(urlToOpen).host ?: urlToOpen
         } catch (_: Exception) {
             urlToOpen
+        }
+
+        if (isBurner) {
+            val genericPlatform = Platform(
+                id = "burner_" + UUID.randomUUID().toString().take(8),
+                name = host.removePrefix("www.").substringBefore('.').replaceFirstChar { it.uppercase() }.ifEmpty { "Web" },
+                url = urlToOpen,
+                iconType = "globe",
+                allowedDomains = listOf(host)
+            )
+            openPlatformInNewTab(genericPlatform, urlToOpen, isEphemeral = true)
+            Toast.makeText(this, getString(R.string.toast_burner_tab_opened, genericPlatform.name), Toast.LENGTH_SHORT).show()
+            return true
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("Add Website to Vault?")

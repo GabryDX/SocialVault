@@ -27,6 +27,15 @@ class PlatformStorageManagerTest {
     }
 
     @Test
+    fun burnerProfile_generatesAndRecognizesPrefix() {
+        val burner = PlatformStorageManager.generateBurnerProfileName()
+        assertTrue(burner.startsWith("sv_profile_burner_"))
+        assertTrue(PlatformStorageManager.isBurnerProfile(burner))
+        org.junit.Assert.assertFalse(PlatformStorageManager.isBurnerProfile("sv_profile_instagram"))
+        org.junit.Assert.assertFalse(PlatformStorageManager.isBurnerProfile("sv_profile_cobalt"))
+    }
+
+    @Test
     fun getCandidateDomains_resolvesRootAndSubdomainsForInstagram() {
         val platform = Platform(
             id = "instagram",

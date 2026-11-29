@@ -153,4 +153,9 @@
     <string name="desc_download_story_photo">Save high-resolution photo (.jpg)</string>
     <string name="desc_no_story_photo">No photo found</string>
     <string name="action_download_all_page_images">Scan page for all images</string>
+    <string name="action_open_burner_tab">Open Burner Tab (Incognito)</string>
+    <string name="toast_burner_tab_opened">Opened burner tab for %s (shredded on close)</string>
+    <string name="checkbox_burner_tab">Open in Burner Tab (Incognito)</string>
+    <string name="badge_burner">BURNER</string>
+    <string name="subtitle_burner_tab">🔥 Burner Container (Ephemeral)</string>
 </resources>

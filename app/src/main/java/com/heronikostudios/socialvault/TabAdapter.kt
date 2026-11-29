@@ -31,6 +31,7 @@ class TabAdapter(
                 val newActive = newTab.id == newActiveTabId
                 return oldTab.title == newTab.title &&
                     oldTab.currentUrl == newTab.currentUrl &&
+                    oldTab.isEphemeral == newTab.isEphemeral &&
                     oldActive == newActive
             }
         }
@@ -63,6 +64,7 @@ class TabAdapter(
             binding.tvTabTitle.text = tab.title.ifEmpty { tab.platform.name }
             binding.tvTabUrl.text = tab.currentUrl
             binding.ivTabIcon.setImageResource(tab.platform.iconResId)
+            binding.tvBurnerBadge.visibility = if (tab.isEphemeral) android.view.View.VISIBLE else android.view.View.GONE
 
             val isActive = tab.id == activeTabId
             if (isActive) {

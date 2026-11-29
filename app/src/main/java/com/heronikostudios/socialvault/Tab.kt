@@ -7,5 +7,7 @@ data class Tab(
     val platform: Platform,
     val webView: WebView,
     var title: String = platform.name,
-    var currentUrl: String = platform.url
+    var currentUrl: String = platform.url,
+    val isEphemeral: Boolean = false,
+    val ephemeralProfileName: String? = null
 )

@@ -4,14 +4,72 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.annotation.UiThread
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.net.URI
+import java.util.UUID
 
 object PlatformStorageManager {
 
+    const val BURNER_PROFILE_PREFIX = "sv_profile_burner_"
+
     private val NON_ALPHANUMERIC_REGEX = Regex("[^a-z0-9_]")
+
+    /**
+     * Generates a completely isolated ephemeral Chromium profile identifier.
+     */
+    fun generateBurnerProfileName(): String {
+        return BURNER_PROFILE_PREFIX + UUID.randomUUID().toString().replace("-", "").take(12)
+    }
+
+    /**
+     * Checks if a profile identifier belongs to an ephemeral burner container.
+     */
+    fun isBurnerProfile(profileName: String): Boolean =
+        profileName.startsWith(BURNER_PROFILE_PREFIX)
+
+    /**
+     * Permanently purges an ephemeral profile container and its storage from disk.
+     */
+    @UiThread
+    fun destroyEphemeralProfile(profileName: String) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            val profileStore = ProfileStore.getInstance()
+            try {
+                if (profileStore.allProfileNames.contains(profileName)) {
+                    profileStore.deleteProfile(profileName)
+                }
+            } catch (_: Exception) {
+                try {
+                    val profile = profileStore.getOrCreateProfile(profileName)
+                    profile.cookieManager.removeAllCookies(null)
+                    profile.cookieManager.flush()
+                    profile.webStorage.deleteAllData()
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    /**
+     * Scans and purges any orphaned burner profiles remaining from crashed or interrupted sessions.
+     */
+    @UiThread
+    fun cleanOrphanedBurnerProfiles() {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            val profileStore = ProfileStore.getInstance()
+            try {
+                for (name in profileStore.allProfileNames) {
+                    if (isBurnerProfile(name)) {
+                        try {
+                            profileStore.deleteProfile(name)
+                        } catch (_: Exception) {}
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
 
     /**
      * Derives a valid Chromium profile name uniquely identifying the platform container.
