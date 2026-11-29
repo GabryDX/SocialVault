@@ -4,6 +4,9 @@
         android:id="@+id/action_open_tab"
         android:title="@string/action_open_new_tab" />
     <item
+        android:id="@+id/action_manage_domains"
+        android:title="@string/action_manage_domains" />
+    <item
         android:id="@+id/action_clear_cache"
         android:title="@string/action_clear_cache" />
     <item

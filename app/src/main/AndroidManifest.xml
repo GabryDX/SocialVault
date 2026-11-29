@@ -27,7 +27,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep linking for supported social media URLs -->
+            <!-- Deep linking for supported web platform URLs -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -65,6 +65,63 @@
                 <data android:host="*.twitch.tv" />
                 <data android:host="bsky.app" />
                 <data android:host="mastodon.social" />
+                <data android:host="amazon.com" />
+                <data android:host="*.amazon.com" />
+                <data android:host="amazon.it" />
+                <data android:host="*.amazon.it" />
+                <data android:host="amazon.de" />
+                <data android:host="*.amazon.de" />
+                <data android:host="amazon.fr" />
+                <data android:host="*.amazon.fr" />
+                <data android:host="amazon.es" />
+                <data android:host="*.amazon.es" />
+                <data android:host="amazon.co.uk" />
+                <data android:host="*.amazon.co.uk" />
+                <data android:host="amzn.to" />
+                <data android:host="amzn.eu" />
+                <data android:host="a.co" />
+                <data android:host="vinted.com" />
+                <data android:host="*.vinted.com" />
+                <data android:host="vinted.it" />
+                <data android:host="*.vinted.it" />
+                <data android:host="vinted.fr" />
+                <data android:host="*.vinted.fr" />
+                <data android:host="vinted.de" />
+                <data android:host="*.vinted.de" />
+                <data android:host="vinted.es" />
+                <data android:host="*.vinted.es" />
+                <data android:host="vinted.co.uk" />
+                <data android:host="*.vinted.co.uk" />
+                <data android:host="wallapop.com" />
+                <data android:host="*.wallapop.com" />
+                <data android:host="aliexpress.com" />
+                <data android:host="*.aliexpress.com" />
+                <data android:host="ebay.com" />
+                <data android:host="*.ebay.com" />
+                <data android:host="ebay.it" />
+                <data android:host="*.ebay.it" />
+                <data android:host="ebay.de" />
+                <data android:host="*.ebay.de" />
+                <data android:host="ebay.fr" />
+                <data android:host="*.ebay.fr" />
+                <data android:host="ebay.es" />
+                <data android:host="*.ebay.es" />
+                <data android:host="ebay.co.uk" />
+                <data android:host="*.ebay.co.uk" />
+                <data android:host="zalando.com" />
+                <data android:host="*.zalando.com" />
+                <data android:host="zalando.it" />
+                <data android:host="*.zalando.it" />
+                <data android:host="zalando.de" />
+                <data android:host="*.zalando.de" />
+                <data android:host="zalando.fr" />
+                <data android:host="*.zalando.fr" />
+                <data android:host="zalando.es" />
+                <data android:host="*.zalando.es" />
+                <data android:host="zalando.co.uk" />
+                <data android:host="*.zalando.co.uk" />
+                <data android:host="asos.com" />
+                <data android:host="*.asos.com" />
             </intent-filter>
 
             <!-- Share Target: Receive shared links from WhatsApp and other apps -->

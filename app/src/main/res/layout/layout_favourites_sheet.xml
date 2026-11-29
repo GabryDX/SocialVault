@@ -5,8 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/background"
-    android:paddingBottom="24dp">
+    android:paddingBottom="12dp">
 
     <!-- Drag Handle -->
     <com.google.android.material.bottomsheet.BottomSheetDragHandleView
@@ -55,6 +54,75 @@
             android:textColor="#EF4444" />
     </LinearLayout>
 
+    <!-- Export / Import Action Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportFavourites"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:text="@string/action_export_favourites"
+            app:icon="@drawable/ic_share" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnImportFavourites"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:text="@string/action_import_favourites"
+            app:icon="@drawable/ic_download" />
+    </LinearLayout>
+
+    <!-- Search Input -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilFavSearch"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="4dp"
+        android:hint="@string/hint_search_favourites"
+        app:startIconDrawable="@drawable/ic_search"
+        app:endIconMode="clear_text">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etFavSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Platform Filter Chips -->
+    <HorizontalScrollView
+        android:id="@+id/scrollFavFilters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp"
+        android:clipToPadding="false">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupFavPlatform"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+    </HorizontalScrollView>
+
     <!-- Empty State -->
     <LinearLayout
         android:id="@+id/layoutEmptyFavourites"
@@ -73,6 +141,7 @@
             app:tint="#64748B" />
 
         <TextView
+            android:id="@+id/tvEmptyFavTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -83,6 +152,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tvEmptyFavDesc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
@@ -96,10 +166,13 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFavourites"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxHeight="440dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="160dp"
+        android:maxHeight="400dp"
         android:clipToPadding="false"
-        android:layout_marginTop="8dp"
+        android:paddingBottom="8dp"
+        android:layout_marginTop="4dp"
         tools:listitem="@layout/item_favourite" />
 
 </LinearLayout>

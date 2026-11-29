@@ -185,6 +185,117 @@ class FavouritesManagerTest {
         assertEquals(3, callCount)
     }
 
+    @Test
+    fun testExportAndImport_wrappedAndRawArrayFormats() {
+        manager.addFavourite("Post A", "https://x.com/user/1?s=20", platformX)
+        manager.addFavourite("Reel B", "https://www.instagram.com/reel/abc/?igsh=123", platformInsta)
+
+        val exportedJson = manager.exportToJson()
+        assertTrue(exportedJson.contains("\"app\": \"SocialVault\""))
+        assertTrue(exportedJson.contains("\"version\": 1"))
+
+        val targetPrefs = FakeSharedPreferences()
+        val targetManager = FavouritesManager(targetPrefs)
+        val result = targetManager.importFromJson(exportedJson, replaceExisting = false)
+
+        assertTrue(result.isSuccess)
+        val summary = result.getOrThrow()
+        assertEquals(2, summary.addedCount)
+        assertEquals(0, summary.updatedCount)
+        assertEquals(0, summary.skippedCount)
+        assertEquals(2, summary.totalCount)
+        assertTrue(targetManager.isFavourite("https://x.com/user/1"))
+        assertTrue(targetManager.isFavourite("https://www.instagram.com/reel/abc"))
+
+        // Raw array format support
+        val rawArrayJson = """[{"title":"Item Z","url":"https://www.amazon.it/dp/B001?tag=abc","platformId":"amazon","platformName":"Amazon"}]"""
+        val rawResult = targetManager.importFromJson(rawArrayJson, replaceExisting = false)
+        assertTrue(rawResult.isSuccess)
+        assertEquals(1, rawResult.getOrThrow().addedCount)
+        assertEquals(3, targetManager.getFavouritesCount())
+        assertTrue(targetManager.isFavourite("https://www.amazon.it/dp/B001"))
+    }
+
+    @Test
+    fun testImport_mergeUpdatesChangedTitlesAndRejectsUnsafeSchemes() {
+        manager.addFavourite("Old Title", "https://x.com/post/1", platformX)
+
+        val backupJson = """
+            {
+              "version": 1,
+              "favourites": [
+                {"title": "Updated Title", "url": "https://x.com/post/1?s=46", "platformId": "x", "platformName": "X"},
+                {"title": "XSS Attempt", "url": "javascript:alert(1)", "platformId": "x", "platformName": "X"},
+                {"title": "Local File", "url": "file:///etc/passwd", "platformId": "x", "platformName": "X"},
+                {"title": "Valid New", "url": "https://www.instagram.com/p/xyz", "platformId": "instagram", "platformName": "Instagram"}
+              ]
+            }
+        """.trimIndent()
+
+        val res = manager.importFromJson(backupJson, replaceExisting = false)
+        assertTrue(res.isSuccess)
+        val summary = res.getOrThrow()
+        assertEquals(1, summary.addedCount)
+        assertEquals(1, summary.updatedCount)
+        assertEquals(2, summary.skippedCount)
+        assertEquals(2, summary.totalCount)
+        assertEquals("Updated Title", manager.getFavouriteForUrl("https://x.com/post/1")?.title)
+    }
+
+    @Test
+    fun testImport_replaceModeReplacesExistingAndDeduplicates() {
+        manager.addFavourite("Existing One", "https://x.com/old", platformX)
+
+        val backupJson = """
+            [
+              {"title": "First", "url": "https://www.instagram.com/p/1", "platformId": "instagram", "platformName": "Instagram"},
+              {"title": "Duplicate", "url": "https://www.instagram.com/p/1/?igsh=99", "platformId": "instagram", "platformName": "Instagram"}
+            ]
+        """.trimIndent()
+
+        val res = manager.importFromJson(backupJson, replaceExisting = true)
+        assertTrue(res.isSuccess)
+        val summary = res.getOrThrow()
+        assertEquals(1, summary.addedCount)
+        assertEquals(1, summary.skippedCount)
+        assertEquals(1, summary.totalCount)
+        assertFalse(manager.isFavourite("https://x.com/old"))
+    }
+
+    @Test
+    fun testImport_invalidJsonReturnsFailure() {
+        assertTrue(manager.importFromJson("not valid json").isFailure)
+        assertTrue(manager.importFromJson("   ").isFailure)
+        assertTrue(manager.importFromJson("""{"version":1}""").isFailure)
+    }
+
+    @Test
+    fun testFilterFavourites_byQueryAndPlatform() {
+        val amazon = Platform(id = "amazon", name = "Amazon", url = "https://www.amazon.com", category = PlatformCategory.SHOPPING)
+        manager.addFavourite("Kotlin Coroutines Guide", "https://x.com/dev/1", platformX)
+        manager.addFavourite("Espresso Machine", "https://www.amazon.it/dp/B123", amazon)
+        manager.addFavourite("Coffee Grinder", "https://www.amazon.it/dp/B456", amazon)
+
+        val all = manager.getAllFavourites()
+        assertEquals(3, FavouritesManager.filterFavourites(all, "", null).size)
+
+        val queryOnly = FavouritesManager.filterFavourites(all, "coffee", null)
+        assertEquals(1, queryOnly.size)
+        assertEquals("Coffee Grinder", queryOnly[0].title)
+
+        val platformOnly = FavouritesManager.filterFavourites(all, "", "amazon")
+        assertEquals(2, platformOnly.size)
+
+        val combined = FavouritesManager.filterFavourites(all, "B123", "amazon")
+        assertEquals(1, combined.size)
+        assertEquals("Espresso Machine", combined[0].title)
+
+        val distinct = manager.getDistinctPlatforms()
+        assertEquals(2, distinct.size)
+        assertEquals("amazon", distinct[0].platformKey)
+        assertEquals(2, distinct[0].count)
+    }
+
     private class FakeSharedPreferences : SharedPreferences, SharedPreferences.Editor {
         private val data = mutableMapOf<String, Any?>()
 

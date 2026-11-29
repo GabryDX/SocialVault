@@ -120,7 +120,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Social Apps"
+                    android:text="@string/dashboard_vault_title"
                     android:textColor="@color/on_surface"
                     android:textSize="22sp"
                     android:textStyle="bold"
@@ -129,10 +129,73 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Select an app to open a sandboxed tab."
+                    android:text="@string/dashboard_vault_subtitle"
                     android:textColor="#94A3B8"
                     android:textSize="14sp"
                     android:layout_marginBottom="16dp" />
+
+                <!-- Empty Vault Onboarding Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardPlatformsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/surface_variant"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:padding="24dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:src="@drawable/ic_vault"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:gravity="center"
+                            android:text="@string/empty_vault_title"
+                            android:textColor="@color/on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center"
+                            android:text="@string/empty_vault_desc"
+                            android:textColor="#94A3B8"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEmptyBrowseCatalog"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:text="@string/action_browse_catalog"
+                            app:icon="@drawable/ic_add" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEmptyAddCustom"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/action_add_custom_website"
+                            app:icon="@drawable/ic_globe" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvPlatformsGrid"
@@ -142,6 +205,7 @@
                     tools:listitem="@layout/item_platform_grid" />
 
                 <TextView
+                    android:id="@+id/tvDragHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
@@ -152,16 +216,16 @@
                     android:textSize="12sp" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnResetDefaultsDashboard"
+                    android:id="@+id/btnBrowseCatalogDashboard"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginBottom="8dp"
-                    android:text="@string/action_reset_defaults"
-                    android:textColor="#64748B"
-                    app:icon="@drawable/ic_restore"
-                    app:iconTint="#64748B" />
+                    android:text="@string/action_browse_catalog"
+                    android:textColor="@color/accent"
+                    app:icon="@drawable/ic_add"
+                    app:iconTint="@color/accent" />
 
                 <!-- Divider -->
                 <View
@@ -227,39 +291,55 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
+                            android:orientation="vertical"
                             android:padding="16dp">
-
-                            <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:src="@drawable/ic_star_border"
-                                android:contentDescription="@null"
-                                app:tint="@color/accent" />
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
-                                android:orientation="vertical">
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
 
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/empty_favourites_title"
-                                    android:textColor="@color/on_surface"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
+                                <ImageView
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:src="@drawable/ic_star_border"
+                                    android:contentDescription="@null"
+                                    app:tint="@color/accent" />
 
-                                <TextView
-                                    android:layout_width="wrap_content"
+                                <LinearLayout
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/empty_favourites_desc"
-                                    android:textColor="#94A3B8"
-                                    android:textSize="12sp" />
+                                    android:layout_marginStart="14dp"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/empty_favourites_title"
+                                        android:textColor="@color/on_surface"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/empty_favourites_desc"
+                                        android:textColor="#94A3B8"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
                             </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnImportFavouritesEmpty"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:layout_gravity="end"
+                                android:text="@string/action_import_favourites"
+                                app:icon="@drawable/ic_download" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 

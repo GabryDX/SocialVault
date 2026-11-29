@@ -55,7 +55,7 @@ class FavouriteAdapter(
                 DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE
             )
-            val platformLabel = platform?.name ?: favourite.platformName.ifBlank { "Social" }
+            val platformLabel = platform?.name ?: favourite.platformName.ifBlank { "Web" }
             binding.tvFavMeta.text = "$platformLabel • $timeAgo"
 
             binding.cardFavourite.setOnClickListener {

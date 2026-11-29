@@ -48,22 +48,16 @@ class PlatformManager(private val context: Context) {
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
 
-        val DEFAULT_PLATFORMS = listOf(
+        val PRESET_PLATFORMS = listOf(
+            // Social Networks
             Platform(
                 id = "facebook",
                 name = "Facebook",
                 url = "https://m.facebook.com",
                 iconType = "facebook",
                 accentColor = "#1877F2",
-                allowedDomains = listOf("facebook.com", "fbcdn.net", "m.facebook.com", "fb.watch", "fb.me")
-            ),
-            Platform(
-                id = "youtube",
-                name = "YouTube",
-                url = "https://m.youtube.com",
-                iconType = "youtube",
-                accentColor = "#FF0000",
-                allowedDomains = listOf("youtube.com", "googlevideo.com", "ytimg.com", "youtu.be", "m.youtube.com")
+                allowedDomains = listOf("facebook.com", "fbcdn.net", "m.facebook.com", "fb.watch", "fb.me"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "instagram",
@@ -71,7 +65,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.instagram.com",
                 iconType = "instagram",
                 accentColor = "#E1306C",
-                allowedDomains = listOf("instagram.com", "cdninstagram.com", "instagr.am")
+                allowedDomains = listOf("instagram.com", "cdninstagram.com", "instagr.am"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "tiktok",
@@ -79,7 +74,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.tiktok.com",
                 iconType = "tiktok",
                 accentColor = "#00F2FE",
-                allowedDomains = listOf("tiktok.com", "tiktokcdn.com", "vm.tiktok.com", "vt.tiktok.com")
+                allowedDomains = listOf("tiktok.com", "tiktokcdn.com", "vm.tiktok.com", "vt.tiktok.com"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "reddit",
@@ -87,7 +83,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.reddit.com",
                 iconType = "reddit",
                 accentColor = "#FF4500",
-                allowedDomains = listOf("reddit.com", "redd.it", "redditmedia.com")
+                allowedDomains = listOf("reddit.com", "redd.it", "redditmedia.com"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "x",
@@ -95,7 +92,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://x.com",
                 iconType = "x",
                 accentColor = "#F8FAFC",
-                allowedDomains = listOf("x.com", "twitter.com", "twimg.com", "t.co")
+                allowedDomains = listOf("x.com", "twitter.com", "twimg.com", "t.co"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "pinterest",
@@ -103,7 +101,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.pinterest.com",
                 iconType = "pinterest",
                 accentColor = "#E60023",
-                allowedDomains = listOf("pinterest.com", "pinimg.com", "pin.it")
+                allowedDomains = listOf("pinterest.com", "pinimg.com", "pin.it"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "linkedin",
@@ -111,7 +110,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.linkedin.com",
                 iconType = "linkedin",
                 accentColor = "#0A66C2",
-                allowedDomains = listOf("linkedin.com", "licdn.com", "lnkd.in")
+                allowedDomains = listOf("linkedin.com", "licdn.com", "lnkd.in"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "threads",
@@ -119,15 +119,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://www.threads.net",
                 iconType = "threads",
                 accentColor = "#FFFFFF",
-                allowedDomains = listOf("threads.net")
-            ),
-            Platform(
-                id = "twitch",
-                name = "Twitch",
-                url = "https://m.twitch.tv",
-                iconType = "twitch",
-                accentColor = "#9146FF",
-                allowedDomains = listOf("twitch.tv", "ttvnw.net", "jtvnw.net")
+                allowedDomains = listOf("threads.net"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "bluesky",
@@ -135,7 +128,8 @@ class PlatformManager(private val context: Context) {
                 url = "https://bsky.app",
                 iconType = "bluesky",
                 accentColor = "#0085FF",
-                allowedDomains = listOf("bsky.app", "bsky.social")
+                allowedDomains = listOf("bsky.app", "bsky.social"),
+                category = PlatformCategory.SOCIAL
             ),
             Platform(
                 id = "mastodon",
@@ -143,9 +137,127 @@ class PlatformManager(private val context: Context) {
                 url = "https://mastodon.social",
                 iconType = "mastodon",
                 accentColor = "#6364FF",
-                allowedDomains = listOf("mastodon.social")
+                allowedDomains = listOf("mastodon.social"),
+                category = PlatformCategory.SOCIAL
+            ),
+
+            // Video & Streaming
+            Platform(
+                id = "youtube",
+                name = "YouTube",
+                url = "https://m.youtube.com",
+                iconType = "youtube",
+                accentColor = "#FF0000",
+                allowedDomains = listOf("youtube.com", "googlevideo.com", "ytimg.com", "youtu.be", "m.youtube.com"),
+                category = PlatformCategory.MEDIA
+            ),
+            Platform(
+                id = "twitch",
+                name = "Twitch",
+                url = "https://m.twitch.tv",
+                iconType = "twitch",
+                accentColor = "#9146FF",
+                allowedDomains = listOf("twitch.tv", "ttvnw.net", "jtvnw.net"),
+                category = PlatformCategory.MEDIA
+            ),
+
+            // Shopping & Marketplaces
+            Platform(
+                id = "amazon",
+                name = "Amazon",
+                url = "https://www.amazon.com",
+                iconType = "amazon",
+                accentColor = "#FF9900",
+                allowedDomains = listOf(
+                    "amazon.com", "amazon.it", "amazon.de", "amazon.fr", "amazon.es",
+                    "amazon.co.uk", "amazon.ca", "amazon.nl", "amazon.pl", "amazon.se",
+                    "amazon.co.jp", "amzn.to", "amzn.eu", "a.co", "media-amazon.com",
+                    "images-amazon.com"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "vinted",
+                name = "Vinted",
+                url = "https://www.vinted.com",
+                iconType = "vinted",
+                accentColor = "#09B1BA",
+                allowedDomains = listOf(
+                    "vinted.com", "vinted.it", "vinted.fr", "vinted.de", "vinted.es",
+                    "vinted.co.uk", "vinted.nl", "vinted.pl", "vinted.pt", "vinted.be",
+                    "vinted.at", "vinted.lt"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "wallapop",
+                name = "Wallapop",
+                url = "https://www.wallapop.com",
+                iconType = "wallapop",
+                accentColor = "#13C1AC",
+                allowedDomains = listOf(
+                    "wallapop.com", "es.wallapop.com", "it.wallapop.com",
+                    "fr.wallapop.com", "uk.wallapop.com", "pt.wallapop.com"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "aliexpress",
+                name = "AliExpress",
+                url = "https://www.aliexpress.com",
+                iconType = "aliexpress",
+                accentColor = "#FF4747",
+                allowedDomains = listOf(
+                    "aliexpress.com", "aliexpress.us", "aliexpress.ru",
+                    "alicdn.com", "a.aliexpress.com", "s.click.aliexpress.com"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "ebay",
+                name = "eBay",
+                url = "https://www.ebay.com",
+                iconType = "ebay",
+                accentColor = "#E53238",
+                allowedDomains = listOf(
+                    "ebay.com", "ebay.it", "ebay.de", "ebay.fr", "ebay.es",
+                    "ebay.co.uk", "ebay.ca", "ebay.com.au", "ebay.to",
+                    "ebayimg.com", "ebaystatic.com"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "zalando",
+                name = "Zalando",
+                url = "https://www.zalando.com",
+                iconType = "zalando",
+                accentColor = "#FF6900",
+                allowedDomains = listOf(
+                    "zalando.com", "zalando.it", "zalando.de", "zalando.fr", "zalando.es",
+                    "zalando.co.uk", "zalando.nl", "zalando.be", "zalando.at", "zalando.ch",
+                    "zalando.pl", "zalando.se", "zalando.dk", "zalando.fi", "zalando.no",
+                    "zalando.cz", "zalando.ie", "zalando.ro", "zalando.hu", "zalando.sk",
+                    "zalando.hr", "zalando.si", "zalando.lt", "zalando.lv", "zalando.ee",
+                    "zalando.net", "zstatic.net", "ztat.net"
+                ),
+                category = PlatformCategory.SHOPPING
+            ),
+            Platform(
+                id = "asos",
+                name = "ASOS",
+                url = "https://www.asos.com",
+                iconType = "asos",
+                accentColor = "#2D2D2D",
+                allowedDomains = listOf(
+                    "asos.com", "asos-media.com", "asosstatic.com", "as-img.com"
+                ),
+                category = PlatformCategory.SHOPPING
             )
         )
+
+        private val PRESET_MAP: Map<String, Platform> by lazy {
+            PRESET_PLATFORMS.associateBy { it.id }
+        }
 
         fun normalizeUrl(urlString: String): String {
             val trimmed = urlString.trim()
@@ -160,6 +272,10 @@ class PlatformManager(private val context: Context) {
             val cleanUrl = normalizeUrl(targetUrl)
             return platforms.find { platform -> platform.isDomainAllowed(cleanUrl) }
         }
+
+        fun findMatchingPreset(targetUrl: String): Platform? {
+            return findMatchingPlatform(PRESET_PLATFORMS, targetUrl)
+        }
     }
 
     fun getAllPlatforms(): List<Platform> {
@@ -171,6 +287,8 @@ class PlatformManager(private val context: Context) {
         }
     }
 
+    fun getPresetCatalog(): List<Platform> = PRESET_PLATFORMS
+
     fun getPlatformById(id: String): Platform? {
         val map = cachedPlatformMap
         return if (map != null) {
@@ -181,7 +299,29 @@ class PlatformManager(private val context: Context) {
         }
     }
 
-    fun addCustomPlatform(name: String, url: String): Platform? {
+    fun addPlatform(platform: Platform): Boolean {
+        return addPlatforms(listOf(platform)) > 0
+    }
+
+    fun addPlatforms(platformsToAdd: List<Platform>): Int {
+        var addedCount = 0
+        synchronized(currentPlatforms) {
+            val existingIds = currentPlatforms.map { it.id }.toHashSet()
+            for (p in platformsToAdd) {
+                if (existingIds.add(p.id)) {
+                    currentPlatforms.add(p)
+                    addedCount++
+                }
+            }
+        }
+        if (addedCount > 0) {
+            invalidatePlatformCache()
+            savePlatforms()
+        }
+        return addedCount
+    }
+
+    fun addCustomPlatform(name: String, url: String, extraDomains: List<String> = emptyList()): Platform? {
         val trimmedUrl = url.trim()
         val host = try {
             URI(trimmedUrl).host?.lowercase()
@@ -189,35 +329,80 @@ class PlatformManager(private val context: Context) {
             null
         } ?: return null
 
+        val domains = buildList {
+            add(host)
+            val rootHost = host.removePrefix("www.").removePrefix("m.")
+            if (rootHost.isNotEmpty() && rootHost != host) {
+                add(rootHost)
+            }
+            for (extra in extraDomains) {
+                val cleaned = extra.trim().lowercase()
+                    .removePrefix("https://").removePrefix("http://")
+                    .substringBefore('/')
+                if (cleaned.isNotEmpty() && !contains(cleaned)) {
+                    add(cleaned)
+                }
+            }
+        }
+
         val platform = Platform(
             id = "custom_" + UUID.randomUUID().toString().take(8),
             name = name.trim(),
             url = trimmedUrl,
             iconType = "globe",
             accentColor = "#38BDF8",
-            allowedDomains = listOf(host),
-            isCustom = true
+            allowedDomains = domains,
+            isCustom = true,
+            category = PlatformCategory.CUSTOM
         )
 
-        currentPlatforms.add(platform)
+        synchronized(currentPlatforms) {
+            currentPlatforms.add(platform)
+        }
         invalidatePlatformCache()
         savePlatforms()
         return platform
     }
 
-    fun movePlatform(fromPosition: Int, toPosition: Int, persistImmediately: Boolean = true) {
-        if (fromPosition < 0 || fromPosition >= currentPlatforms.size ||
-            toPosition < 0 || toPosition >= currentPlatforms.size
-        ) {
-            return
-        }
-        if (fromPosition < toPosition) {
-            for (i in fromPosition until toPosition) {
-                Collections.swap(currentPlatforms, i, i + 1)
+    fun updatePlatformDomains(platformId: String, rawDomains: List<String>): Platform? {
+        val cleaned = rawDomains.mapNotNull { entry ->
+            val domain = entry.trim().lowercase()
+                .removePrefix("https://").removePrefix("http://")
+                .substringBefore('/')
+            domain.takeIf { it.isNotEmpty() }
+        }.distinct()
+        if (cleaned.isEmpty()) return null
+
+        var updated: Platform? = null
+        synchronized(currentPlatforms) {
+            val index = currentPlatforms.indexOfFirst { it.id == platformId }
+            if (index >= 0) {
+                updated = currentPlatforms[index].copy(allowedDomains = cleaned)
+                currentPlatforms[index] = updated!!
             }
-        } else {
-            for (i in fromPosition downTo toPosition + 1) {
-                Collections.swap(currentPlatforms, i, i - 1)
+        }
+        if (updated != null) {
+            invalidatePlatformCache()
+            savePlatforms()
+        }
+        return updated
+    }
+
+    fun movePlatform(fromPosition: Int, toPosition: Int, persistImmediately: Boolean = true) {
+        synchronized(currentPlatforms) {
+            if (fromPosition < 0 || fromPosition >= currentPlatforms.size ||
+                toPosition < 0 || toPosition >= currentPlatforms.size
+            ) {
+                return
+            }
+            if (fromPosition < toPosition) {
+                for (i in fromPosition until toPosition) {
+                    Collections.swap(currentPlatforms, i, i + 1)
+                }
+            } else {
+                for (i in fromPosition downTo toPosition + 1) {
+                    Collections.swap(currentPlatforms, i, i - 1)
+                }
             }
         }
         invalidatePlatformCache()
@@ -231,7 +416,9 @@ class PlatformManager(private val context: Context) {
     }
 
     fun deletePlatform(id: String): Boolean {
-        val removed = currentPlatforms.removeAll { it.id == id }
+        val removed = synchronized(currentPlatforms) {
+            currentPlatforms.removeAll { it.id == id }
+        }
         if (removed) {
             invalidatePlatformCache()
             savePlatforms()
@@ -239,12 +426,12 @@ class PlatformManager(private val context: Context) {
         return removed
     }
 
-    fun resetToDefaults(): List<Platform> {
-        currentPlatforms.clear()
-        currentPlatforms.addAll(DEFAULT_PLATFORMS)
+    fun clearAllPlatforms() {
+        synchronized(currentPlatforms) {
+            currentPlatforms.clear()
+        }
         invalidatePlatformCache()
         savePlatforms()
-        return getAllPlatforms()
     }
 
     private fun invalidatePlatformCache() {
@@ -311,6 +498,10 @@ class PlatformManager(private val context: Context) {
         return findMatchingPlatform(getAllPlatforms(), targetUrl)
     }
 
+    fun findMatchingPreset(targetUrl: String): Platform? {
+        return Companion.findMatchingPreset(targetUrl)
+    }
+
     fun normalizeUrl(urlString: String): String = Companion.normalizeUrl(urlString)
 
     private fun loadPlatforms() {
@@ -327,6 +518,12 @@ class PlatformManager(private val context: Context) {
                     val iconType = obj.optString("iconType", "globe")
                     val accentColor = obj.optString("accentColor", "#0284C7")
                     val isCustom = obj.optBoolean("isCustom", false)
+                    val presetFallbackCategory = PRESET_MAP[id]?.category ?: PlatformCategory.CUSTOM
+                    val category = if (obj.has("category")) {
+                        PlatformCategory.fromName(obj.optString("category"))
+                    } else {
+                        presetFallbackCategory
+                    }
 
                     val domainsArray = obj.optJSONArray("allowedDomains")
                     val domains = mutableListOf<String>()
@@ -351,25 +548,24 @@ class PlatformManager(private val context: Context) {
                             iconType = iconType,
                             accentColor = accentColor,
                             allowedDomains = domains,
-                            isCustom = isCustom
+                            isCustom = isCustom,
+                            category = category
                         )
                     )
                 }
             } catch (_: Exception) {
                 currentPlatforms.clear()
-                currentPlatforms.addAll(DEFAULT_PLATFORMS)
             }
-        }
-
-        if (currentPlatforms.isEmpty()) {
-            currentPlatforms.addAll(DEFAULT_PLATFORMS)
+        } else {
+            // Fresh install starts with an empty vault; persist empty array so state is explicit
             savePlatforms()
         }
     }
 
     private fun savePlatforms() {
         val array = JSONArray()
-        for (p in currentPlatforms) {
+        val snapshot = synchronized(currentPlatforms) { currentPlatforms.toList() }
+        for (p in snapshot) {
             val obj = JSONObject().apply {
                 put("id", p.id)
                 put("name", p.name)
@@ -377,6 +573,7 @@ class PlatformManager(private val context: Context) {
                 put("iconType", p.iconType)
                 put("accentColor", p.accentColor)
                 put("isCustom", p.isCustom)
+                put("category", p.category.name)
 
                 val domainsArray = JSONArray()
                 for (d in p.allowedDomains) {

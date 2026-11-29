@@ -2,6 +2,20 @@ package com.heronikostudios.socialvault
 
 import java.net.URI
 
+enum class PlatformCategory(val displayName: String) {
+    SOCIAL("Social"),
+    MEDIA("Video & Media"),
+    SHOPPING("Shopping"),
+    CUSTOM("Custom");
+
+    companion object {
+        fun fromName(value: String?): PlatformCategory {
+            if (value.isNullOrBlank()) return CUSTOM
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: CUSTOM
+        }
+    }
+}
+
 data class Platform(
     val id: String,
     val name: String,
@@ -9,7 +23,8 @@ data class Platform(
     val iconType: String = "globe",
     val accentColor: String = "#0284C7",
     val allowedDomains: List<String> = emptyList(),
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val category: PlatformCategory = PlatformCategory.CUSTOM
 ) {
     val iconResId: Int
         get() = when (iconType) {
@@ -25,6 +40,14 @@ data class Platform(
             "twitch" -> R.drawable.ic_platform_twitch
             "bluesky" -> R.drawable.ic_platform_bluesky
             "mastodon" -> R.drawable.ic_platform_mastodon
+            "amazon" -> R.drawable.ic_platform_amazon
+            "vinted" -> R.drawable.ic_platform_vinted
+            "wallapop" -> R.drawable.ic_platform_wallapop
+            "aliexpress" -> R.drawable.ic_platform_aliexpress
+            "ebay" -> R.drawable.ic_platform_ebay
+            "zalando" -> R.drawable.ic_platform_zalando
+            "asos" -> R.drawable.ic_platform_asos
+            "shopping" -> R.drawable.ic_shopping_bag
             else -> R.drawable.ic_globe
         }
 

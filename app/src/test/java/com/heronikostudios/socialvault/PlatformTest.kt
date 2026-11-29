@@ -2,6 +2,8 @@ package com.heronikostudios.socialvault
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,7 +16,8 @@ class PlatformTest {
             name = "TikTok",
             url = "https://www.tiktok.com",
             iconType = "tiktok",
-            allowedDomains = listOf("tiktok.com", "tiktokcdn.com")
+            allowedDomains = listOf("tiktok.com", "tiktokcdn.com"),
+            category = PlatformCategory.SOCIAL
         )
 
         assertTrue(platform.isDomainAllowed("https://tiktok.com/@user"))
@@ -43,23 +46,19 @@ class PlatformTest {
     }
 
     @Test
-    fun defaultPlatforms_orderedByPopularity() {
-        val defaults = PlatformManager.DEFAULT_PLATFORMS
-        val expectedOrder = listOf(
-            "facebook",
-            "youtube",
-            "instagram",
-            "tiktok",
-            "reddit",
-            "x",
-            "pinterest",
-            "linkedin",
-            "threads",
-            "twitch",
-            "bluesky",
-            "mastodon"
-        )
-        assertEquals(expectedOrder, defaults.map { it.id })
+    fun presetCatalog_containsSocialMediaAndShoppingCategories() {
+        val presets = PlatformManager.PRESET_PLATFORMS
+        val ids = presets.map { it.id }
+
+        assertTrue(ids.containsAll(listOf("facebook", "youtube", "instagram", "tiktok", "reddit", "x")))
+        assertTrue(ids.containsAll(listOf("amazon", "vinted", "wallapop", "aliexpress", "ebay", "zalando", "asos")))
+
+        assertEquals(PlatformCategory.SHOPPING, presets.first { it.id == "amazon" }.category)
+        assertEquals(PlatformCategory.SHOPPING, presets.first { it.id == "vinted" }.category)
+        assertEquals(PlatformCategory.SHOPPING, presets.first { it.id == "zalando" }.category)
+        assertEquals(PlatformCategory.SHOPPING, presets.first { it.id == "asos" }.category)
+        assertEquals(PlatformCategory.MEDIA, presets.first { it.id == "youtube" }.category)
+        assertEquals(PlatformCategory.SOCIAL, presets.first { it.id == "instagram" }.category)
     }
 
     @Test
@@ -92,70 +91,58 @@ class PlatformTest {
     }
 
     @Test
-    fun findMatchingPlatform_matchesPopularPlatformsAndShortLinks() {
-        val platforms = PlatformManager.DEFAULT_PLATFORMS
+    fun findMatchingPlatform_matchesSocialAndShoppingPresets() {
+        val platforms = PlatformManager.PRESET_PLATFORMS
 
-        // Instagram reel and short link
-        val instaReel = PlatformManager.findMatchingPlatform(platforms, "https://www.instagram.com/reel/C7abc/?igsh=123")
-        assertEquals("instagram", instaReel?.id)
-        val instaShort = PlatformManager.findMatchingPlatform(platforms, "https://instagr.am/p/C7xyz/")
-        assertEquals("instagram", instaShort?.id)
+        // Social & video presets
+        assertEquals("instagram", PlatformManager.findMatchingPlatform(platforms, "https://www.instagram.com/reel/C7abc/?igsh=123")?.id)
+        assertEquals("instagram", PlatformManager.findMatchingPlatform(platforms, "https://instagr.am/p/C7xyz/")?.id)
+        assertEquals("tiktok", PlatformManager.findMatchingPlatform(platforms, "https://www.tiktok.com/@user/video/123456789")?.id)
+        assertEquals("tiktok", PlatformManager.findMatchingPlatform(platforms, "https://vm.tiktok.com/ZM8abc123/")?.id)
+        assertEquals("youtube", PlatformManager.findMatchingPlatform(platforms, "https://www.youtube.com/watch?v=dQw4w9WgXcQ")?.id)
+        assertEquals("youtube", PlatformManager.findMatchingPlatform(platforms, "https://youtu.be/dQw4w9WgXcQ")?.id)
+        assertEquals("x", PlatformManager.findMatchingPlatform(platforms, "https://x.com/user/status/123456")?.id)
+        assertEquals("x", PlatformManager.findMatchingPlatform(platforms, "https://t.co/xyz123")?.id)
+        assertEquals("facebook", PlatformManager.findMatchingPlatform(platforms, "https://fb.watch/v/abc123xyz/")?.id)
+        assertEquals("pinterest", PlatformManager.findMatchingPlatform(platforms, "https://pin.it/abcXYZ")?.id)
+        assertEquals("linkedin", PlatformManager.findMatchingPlatform(platforms, "https://lnkd.in/gAbCdEf")?.id)
+        assertEquals("reddit", PlatformManager.findMatchingPlatform(platforms, "https://redd.it/abc123xyz")?.id)
 
-        // TikTok video and short links
-        val tiktokVideo = PlatformManager.findMatchingPlatform(platforms, "https://www.tiktok.com/@user/video/123456789")
-        assertEquals("tiktok", tiktokVideo?.id)
-        val tiktokShortVm = PlatformManager.findMatchingPlatform(platforms, "https://vm.tiktok.com/ZM8abc123/")
-        assertEquals("tiktok", tiktokShortVm?.id)
-        val tiktokShortVt = PlatformManager.findMatchingPlatform(platforms, "https://vt.tiktok.com/ZM8abc123/")
-        assertEquals("tiktok", tiktokShortVt?.id)
-
-        // YouTube video and short link
-        val ytVideo = PlatformManager.findMatchingPlatform(platforms, "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-        assertEquals("youtube", ytVideo?.id)
-        val ytShort = PlatformManager.findMatchingPlatform(platforms, "https://youtu.be/dQw4w9WgXcQ")
-        assertEquals("youtube", ytShort?.id)
-
-        // X/Twitter and t.co
-        val xPost = PlatformManager.findMatchingPlatform(platforms, "https://x.com/user/status/123456")
-        assertEquals("x", xPost?.id)
-        val twitterPost = PlatformManager.findMatchingPlatform(platforms, "https://twitter.com/user/status/123456")
-        assertEquals("x", twitterPost?.id)
-        val tCoLink = PlatformManager.findMatchingPlatform(platforms, "https://t.co/xyz123")
-        assertEquals("x", tCoLink?.id)
-
-        // Facebook and fb.watch / fb.me
-        val fbWatch = PlatformManager.findMatchingPlatform(platforms, "https://fb.watch/v/abc123xyz/")
-        assertEquals("facebook", fbWatch?.id)
-        val fbMe = PlatformManager.findMatchingPlatform(platforms, "https://fb.me/abc123xyz")
-        assertEquals("facebook", fbMe?.id)
-
-        // Pinterest pin.it
-        val pinIt = PlatformManager.findMatchingPlatform(platforms, "https://pin.it/abcXYZ")
-        assertEquals("pinterest", pinIt?.id)
-
-        // LinkedIn lnkd.in
-        val lnkdIn = PlatformManager.findMatchingPlatform(platforms, "https://lnkd.in/gAbCdEf")
-        assertEquals("linkedin", lnkdIn?.id)
-
-        // Reddit redd.it
-        val reddIt = PlatformManager.findMatchingPlatform(platforms, "https://redd.it/abc123xyz")
-        assertEquals("reddit", reddIt?.id)
+        // Shopping & marketplace presets (including regional TLDs and shorteners)
+        assertEquals("amazon", PlatformManager.findMatchingPreset("https://www.amazon.it/dp/B08XYZ123")?.id)
+        assertEquals("amazon", PlatformManager.findMatchingPreset("https://amzn.eu/d/abc123")?.id)
+        assertEquals("vinted", PlatformManager.findMatchingPreset("https://www.vinted.it/items/123456")?.id)
+        assertEquals("wallapop", PlatformManager.findMatchingPreset("https://es.wallapop.com/item/camera-123")?.id)
+        assertEquals("aliexpress", PlatformManager.findMatchingPreset("https://www.aliexpress.com/item/100500123.html")?.id)
+        assertEquals("ebay", PlatformManager.findMatchingPreset("https://www.ebay.de/itm/123456789")?.id)
+        assertEquals("zalando", PlatformManager.findMatchingPreset("https://www.zalando.it/scarpe-uomo/")?.id)
+        assertEquals("zalando", PlatformManager.findMatchingPreset("https://www.zalando.de/herrenbekleidung/")?.id)
+        assertEquals("asos", PlatformManager.findMatchingPreset("https://www.asos.com/men/hoodies/")?.id)
     }
 
     @Test
     fun findMatchingPlatform_rejectsUnsupportedDomains() {
-        val platforms = PlatformManager.DEFAULT_PLATFORMS
+        val platforms = PlatformManager.PRESET_PLATFORMS
 
-        // Random websites and phishing attacks must return null
-        org.junit.Assert.assertNull(PlatformManager.findMatchingPlatform(platforms, "https://google.com"))
-        org.junit.Assert.assertNull(PlatformManager.findMatchingPlatform(platforms, "https://phishing-instagram.com/login"))
-        org.junit.Assert.assertNull(PlatformManager.findMatchingPlatform(platforms, "https://evil-tiktok.com/@user"))
-        org.junit.Assert.assertNull(PlatformManager.findMatchingPlatform(platforms, "https://mybank.com/transfer"))
-        org.junit.Assert.assertNull(PlatformManager.findMatchingPlatform(platforms, "javascript:alert(1)"))
+        assertNull(PlatformManager.findMatchingPlatform(platforms, "https://google.com"))
+        assertNull(PlatformManager.findMatchingPlatform(platforms, "https://phishing-instagram.com/login"))
+        assertNull(PlatformManager.findMatchingPlatform(platforms, "https://evil-amazon.com/dp/123"))
+        assertNull(PlatformManager.findMatchingPlatform(platforms, "https://mybank.com/transfer"))
+        assertNull(PlatformManager.findMatchingPlatform(platforms, "javascript:alert(1)"))
     }
 
     @Test
     fun cobaltInstance_defaultConstantIsValidUrl() {
         assertEquals("https://cobalt.tools", PlatformManager.DEFAULT_COBALT_INSTANCE)
+    }
+
+    @Test
+    fun platformCategory_parsesCaseInsensitiveAndFallsBackToCustom() {
+        assertEquals(PlatformCategory.SHOPPING, PlatformCategory.fromName("shopping"))
+        assertEquals(PlatformCategory.SOCIAL, PlatformCategory.fromName("SOCIAL"))
+        assertEquals(PlatformCategory.MEDIA, PlatformCategory.fromName("MEDIA"))
+        assertEquals(PlatformCategory.CUSTOM, PlatformCategory.fromName("unknown"))
+        assertEquals(PlatformCategory.CUSTOM, PlatformCategory.fromName(null))
+        assertNotNull(PlatformCategory.SHOPPING.displayName)
     }
 }

@@ -147,4 +147,55 @@ class UrlPolisherTest {
         assertTrue(result.wasPolished)
         assertEquals("instagram.com/reel/C7abc/", result.polishedUrl)
     }
+
+    @Test
+    fun polishUrl_removesAmazonTrackingWhilePreservingSearchAndVariant() {
+        val amazonProduct = "https://www.amazon.it/dp/B08XYZ123?ref_=cm_sw_r_cp_api&tag=aff-21&qid=1700000&sr=8-1&psc=1"
+        val result = UrlPolisher.polishUrl(amazonProduct)
+        assertTrue(result.wasPolished)
+        assertEquals("https://www.amazon.it/dp/B08XYZ123?psc=1", result.polishedUrl)
+        assertTrue(result.removedParams.contains("tag"))
+        assertTrue(result.removedParams.contains("ref_"))
+        assertTrue(result.removedParams.contains("qid"))
+        assertTrue(result.removedParams.contains("sr"))
+
+        val amazonSearch = "https://www.amazon.com/s?k=wireless+mouse&crid=XYZ&sprefix=wire&ref=nb_sb_noss"
+        val searchResult = UrlPolisher.polishUrl(amazonSearch)
+        assertTrue(searchResult.wasPolished)
+        assertEquals("https://www.amazon.com/s?k=wireless+mouse", searchResult.polishedUrl)
+    }
+
+    @Test
+    fun polishUrl_removesEbayAliExpressAndVintedTracking() {
+        val ebayItem = "https://www.ebay.com/itm/123456?_trkparms=abc&mkcid=1&mkevt=1&campid=5338"
+        val ebayRes = UrlPolisher.polishUrl(ebayItem)
+        assertTrue(ebayRes.wasPolished)
+        assertEquals("https://www.ebay.com/itm/123456", ebayRes.polishedUrl)
+
+        val aliItem = "https://www.aliexpress.com/item/100500.html?aff_platform=msite&sk=abc&pdp_npi=xyz"
+        val aliRes = UrlPolisher.polishUrl(aliItem)
+        assertTrue(aliRes.wasPolished)
+        assertEquals("https://www.aliexpress.com/item/100500.html", aliRes.polishedUrl)
+
+        val vintedItem = "https://www.vinted.it/items/998877?referrer=catalog&utm_source=share"
+        val vintedRes = UrlPolisher.polishUrl(vintedItem)
+        assertTrue(vintedRes.wasPolished)
+        assertEquals("https://www.vinted.it/items/998877", vintedRes.polishedUrl)
+
+        val zalandoItem = "https://www.zalando.it/scarpe-uomo/?wmc=dis_123&opc=221&utm_medium=banner"
+        val zalandoRes = UrlPolisher.polishUrl(zalandoItem)
+        assertTrue(zalandoRes.wasPolished)
+        assertEquals("https://www.zalando.it/scarpe-uomo/", zalandoRes.polishedUrl)
+        assertTrue(zalandoRes.removedParams.contains("wmc"))
+        assertTrue(zalandoRes.removedParams.contains("opc"))
+        assertTrue(zalandoRes.removedParams.contains("utm_medium"))
+
+        val asosItem = "https://www.asos.com/men/hoodies/?affid=25897&channelref=paid+social&r=1"
+        val asosRes = UrlPolisher.polishUrl(asosItem)
+        assertTrue(asosRes.wasPolished)
+        assertEquals("https://www.asos.com/men/hoodies/", asosRes.polishedUrl)
+        assertTrue(asosRes.removedParams.contains("affid"))
+        assertTrue(asosRes.removedParams.contains("channelref"))
+        assertTrue(asosRes.removedParams.contains("r"))
+    }
 }

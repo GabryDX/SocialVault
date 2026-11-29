@@ -53,17 +53,24 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import android.graphics.Color
+import androidx.core.widget.doAfterTextChanged
 import com.heronikostudios.socialvault.databinding.ActivityMainBinding
 import com.heronikostudios.socialvault.databinding.DialogEditFavouriteBinding
+import com.heronikostudios.socialvault.databinding.DialogManageDomainsBinding
+import com.heronikostudios.socialvault.databinding.LayoutAddAppSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutCobaltSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutDownloadImagesSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutStoryDownloadSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutFavouritesSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutTabSwitcherSheetBinding
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
@@ -87,6 +94,72 @@ class MainActivity : AppCompatActivity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var isFullScreenMode: Boolean = false
+    private var activeFavouritesSheetRefresh: (() -> Unit)? = null
+
+    private val exportFavouritesLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val json = favouritesManager.exportToJson()
+            val count = favouritesManager.getFavouritesCount()
+            Thread {
+                val ok = try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } != null
+                } catch (_: Exception) {
+                    false
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    val msg = if (ok) {
+                        getString(R.string.toast_export_favourites_success, count)
+                    } else {
+                        getString(R.string.toast_export_favourites_failed)
+                    }
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                }
+            }.start()
+        }
+
+    private val importFavouritesLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            Thread {
+                val maxBytes = 5L * 1024L * 1024L
+                var tooLarge = false
+                val jsonContent = try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        val buffer = ByteArray(8192)
+                        val out = java.io.ByteArrayOutputStream()
+                        var total = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            total += read
+                            if (total > maxBytes) {
+                                tooLarge = true
+                                break
+                            }
+                            out.write(buffer, 0, read)
+                        }
+                        if (tooLarge) null else out.toString(Charsets.UTF_8.name())
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (tooLarge) {
+                        Toast.makeText(this, R.string.toast_import_favourites_too_large, Toast.LENGTH_SHORT).show()
+                    } else if (jsonContent.isNullOrBlank()) {
+                        Toast.makeText(this, R.string.toast_import_favourites_failed, Toast.LENGTH_SHORT).show()
+                    } else {
+                        handleImportedFavouritesJson(jsonContent)
+                    }
+                }
+            }.start()
+        }
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -291,13 +364,20 @@ class MainActivity : AppCompatActivity() {
         binding.rvPlatformsGrid.apply {
             layoutManager = GridLayoutManager(this@MainActivity, 2)
             adapter = platformAdapter
-            setHasFixedSize(true)
+            setHasFixedSize(false)
         }
         touchHelper.attachToRecyclerView(binding.rvPlatformsGrid)
 
-        binding.btnResetDefaultsDashboard.setOnClickListener {
-            showResetDefaultsDialog()
+        binding.btnBrowseCatalogDashboard.setOnClickListener {
+            showPresetCatalogSheet()
         }
+        binding.btnEmptyBrowseCatalog.setOnClickListener {
+            showPresetCatalogSheet()
+        }
+        binding.btnEmptyAddCustom.setOnClickListener {
+            showAddPlatformDialog()
+        }
+        updatePlatformsEmptyState()
 
         dashboardFavouriteAdapter = FavouriteAdapter(
             favourites = emptyList(),
@@ -315,11 +395,15 @@ class MainActivity : AppCompatActivity() {
         binding.rvDashboardFavourites.apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = dashboardFavouriteAdapter
-            setHasFixedSize(true)
+            setHasFixedSize(false)
         }
 
         binding.btnViewAllFavourites.setOnClickListener {
             showFavouritesSheet()
+        }
+
+        binding.btnImportFavouritesEmpty.setOnClickListener {
+            launchImportFavourites()
         }
 
         binding.btnFavourite.setOnClickListener {
@@ -357,7 +441,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnAddPlatform.setOnClickListener {
+            showPresetCatalogSheet()
+        }
+
+        binding.btnAddPlatform.setOnLongClickListener {
             showAddPlatformDialog()
+            true
         }
 
         binding.btnMoreMenu.setOnClickListener { view ->
@@ -525,6 +614,14 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun updatePlatformsEmptyState() {
+        val isEmpty = platformManager.getAllPlatforms().isEmpty()
+        binding.cardPlatformsEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.rvPlatformsGrid.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        binding.tvDragHint.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        binding.btnBrowseCatalogDashboard.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
     private fun showDashboard() {
         tabManager.deselectCurrentTab()
         applyFullScreenMode(false)
@@ -535,9 +632,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnOpenLink.visibility = View.VISIBLE
         binding.btnAddPlatform.visibility = View.VISIBLE
         binding.tvHeaderTitle.text = getString(R.string.app_name)
-        binding.tvHeaderSubtitle.text = "Private & Sandboxed Social Hub"
+        binding.tvHeaderSubtitle.text = "Private & Sandboxed Web Apps"
         binding.progressBar.visibility = View.GONE
         updateNavButtons()
+        updatePlatformsEmptyState()
         updateDashboardFavourites()
     }
 
@@ -1107,6 +1205,84 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun showPresetCatalogSheet() {
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetBinding = LayoutAddAppSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+        sheetDialog.findViewById<FrameLayout>(
+            com.google.android.material.R.id.design_bottom_sheet
+        )?.let { sheet ->
+            sheet.layoutParams = sheet.layoutParams.apply {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        }
+        sheetDialog.behavior.skipCollapsed = true
+        sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        val existingIds = platformManager.getAllPlatforms().map { it.id }.toSet()
+        var activeCategory: PlatformCategory? = null
+
+        val updateAddButton: (Int) -> Unit = { count ->
+            if (count > 0) {
+                sheetBinding.btnAddSelectedPresets.visibility = View.VISIBLE
+                sheetBinding.btnAddSelectedPresets.isEnabled = true
+                sheetBinding.btnAddSelectedPresets.text = getString(R.string.btn_add_selected_count, count)
+            } else {
+                sheetBinding.btnAddSelectedPresets.visibility = View.GONE
+                sheetBinding.btnAddSelectedPresets.isEnabled = false
+            }
+        }
+        updateAddButton(0)
+
+        val presetAdapter = PresetAdapter(
+            allPresets = platformManager.getPresetCatalog(),
+            alreadyAddedIds = existingIds,
+            onSelectionChanged = updateAddButton
+        )
+
+        sheetBinding.rvPresetCatalog.apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = presetAdapter
+        }
+
+        sheetBinding.etCatalogSearch.doAfterTextChanged { text ->
+            presetAdapter.filter(text?.toString().orEmpty(), activeCategory)
+        }
+
+        sheetBinding.chipGroupCategory.setOnCheckedStateChangeListener { _, checkedIds ->
+            activeCategory = when (checkedIds.firstOrNull()) {
+                R.id.chipShopping -> PlatformCategory.SHOPPING
+                R.id.chipSocial -> PlatformCategory.SOCIAL
+                R.id.chipMedia -> PlatformCategory.MEDIA
+                else -> null
+            }
+            presetAdapter.filter(sheetBinding.etCatalogSearch.text?.toString().orEmpty(), activeCategory)
+        }
+
+        sheetBinding.btnCatalogCustomUrl.setOnClickListener {
+            sheetDialog.dismiss()
+            showAddPlatformDialog()
+        }
+
+        sheetBinding.btnAddSelectedPresets.setOnClickListener {
+            val selected = presetAdapter.getSelectedPlatforms()
+            val added = platformManager.addPlatforms(selected)
+            if (added > 0) {
+                platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
+                updatePlatformsEmptyState()
+                val msg = if (added == 1) {
+                    getString(R.string.toast_added_single_app, selected.first().name)
+                } else {
+                    getString(R.string.toast_added_apps_count, added)
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            sheetDialog.dismiss()
+        }
+
+        sheetDialog.show()
+    }
+
     private fun showAddPlatformDialog(prefilledUrl: String? = null) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_add_platform, null)
         val etName = dialogView.findViewById<TextInputEditText>(R.id.etName)
@@ -1134,17 +1310,19 @@ class MainActivity : AppCompatActivity() {
             .setView(dialogView)
             .setPositiveButton(R.string.btn_add) { _, _ ->
                 val name = etName.text?.toString().orEmpty().trim()
-                val rawUrl = etUrl.text?.toString().orEmpty().trim()
+                val rawInput = etUrl.text?.toString().orEmpty().trim()
+                val normalized = if (!rawInput.contains("://")) "https://$rawInput" else rawInput
                 val url = if (platformManager.isPolishUrlsEnabled()) {
-                    UrlPolisher.polishUrl(rawUrl).polishedUrl
+                    UrlPolisher.polishUrl(normalized).polishedUrl
                 } else {
-                    rawUrl
+                    normalized
                 }
 
-                if (name.isNotEmpty() && url.startsWith("https://")) {
+                if (name.isNotEmpty() && url.startsWith("https://", ignoreCase = true)) {
                     val newPlatform = platformManager.addCustomPlatform(name, url)
                     if (newPlatform != null) {
                         platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
+                        updatePlatformsEmptyState()
                         openPlatformInNewTab(newPlatform)
                     } else {
                         Toast.makeText(this, R.string.invalid_url_error, Toast.LENGTH_SHORT).show()
@@ -1166,6 +1344,10 @@ class MainActivity : AppCompatActivity() {
                     openPlatformInNewTab(platform)
                     true
                 }
+                R.id.action_manage_domains -> {
+                    showManageDomainsDialog(platform)
+                    true
+                }
                 R.id.action_clear_cache -> {
                     showClearCacheDialog(platform)
                     true
@@ -1182,6 +1364,31 @@ class MainActivity : AppCompatActivity() {
             }
         }
         popup.show()
+    }
+
+    private fun showManageDomainsDialog(platform: Platform) {
+        val dialogBinding = DialogManageDomainsBinding.inflate(layoutInflater)
+        dialogBinding.tvManageDomainsTitle.text = getString(R.string.title_manage_domains, platform.name)
+        dialogBinding.tvManageDomainsDesc.text = getString(R.string.desc_manage_domains, platform.name)
+        dialogBinding.etAllowedDomains.setText(platform.allowedDomains.joinToString(", "))
+
+        MaterialAlertDialogBuilder(this)
+            .setView(dialogBinding.root)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val rawText = dialogBinding.etAllowedDomains.text?.toString().orEmpty()
+                val domainList = rawText.split(',', '\n', ';', ' ')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                val updated = platformManager.updatePlatformDomains(platform.id, domainList)
+                if (updated != null) {
+                    platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
+                    Toast.makeText(this, getString(R.string.toast_domains_updated, platform.name), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.toast_domains_invalid, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
     }
 
     private fun showClearCacheDialog(platform: Platform) {
@@ -1223,24 +1430,12 @@ class MainActivity : AppCompatActivity() {
     private fun showDeletePlatformDialog(platform: Platform) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Remove ${platform.name}?")
-            .setMessage("Remove ${platform.name} from your dashboard?\nYou can restore original apps anytime using 'Reset to Defaults'.")
+            .setMessage("Remove ${platform.name} from your Vault?\nYou can re-add it anytime using '${getString(R.string.action_browse_catalog)}'.")
             .setPositiveButton("Remove") { _, _ ->
                 platformManager.deletePlatform(platform.id)
                 platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
+                updatePlatformsEmptyState()
                 Toast.makeText(this, "${platform.name} removed", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton(R.string.btn_cancel, null)
-            .show()
-    }
-
-    private fun showResetDefaultsDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.dialog_reset_defaults_title)
-            .setMessage(R.string.dialog_reset_defaults_msg)
-            .setPositiveButton(R.string.btn_reset) { _, _ ->
-                val defaults = platformManager.resetToDefaults()
-                platformAdapter.updatePlatforms(defaults)
-                Toast.makeText(this, R.string.toast_dashboard_reset, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.btn_cancel, null)
             .show()
@@ -1576,26 +1771,41 @@ class MainActivity : AppCompatActivity() {
             normalizedUrl
         }
         val matchedPlatform = platformManager.findMatchingPlatform(urlToOpen)
-
-        return if (matchedPlatform != null) {
+        if (matchedPlatform != null) {
             openPlatformInNewTab(matchedPlatform, urlToOpen)
-            true
-        } else {
-            val host = try {
-                Uri.parse(urlToOpen).host ?: urlToOpen
-            } catch (_: Exception) {
-                urlToOpen
-            }
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Unsupported Platform")
-                .setMessage("The link ($host) is not from a supported social platform. SocialVault only opens supported platforms to isolate sessions and protect your privacy.")
-                .setPositiveButton("OK", null)
-                .setNeutralButton("Add as Custom Platform") { _, _ ->
-                    showAddPlatformDialog(urlToOpen)
-                }
-                .show()
-            false
+            return true
         }
+
+        val matchedPreset = platformManager.findMatchingPreset(urlToOpen)
+        if (matchedPreset != null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Add & Open ${matchedPreset.name}?")
+                .setMessage("${matchedPreset.name} isn't in your Vault yet. Add it to your dashboard and open this link in an isolated sandbox?")
+                .setPositiveButton("Add & Open") { _, _ ->
+                    platformManager.addPlatform(matchedPreset)
+                    platformAdapter.updatePlatforms(platformManager.getAllPlatforms())
+                    updatePlatformsEmptyState()
+                    openPlatformInNewTab(matchedPreset, urlToOpen)
+                }
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show()
+            return false
+        }
+
+        val host = try {
+            Uri.parse(urlToOpen).host ?: urlToOpen
+        } catch (_: Exception) {
+            urlToOpen
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Add Website to Vault?")
+            .setMessage("The website ($host) isn't in your Vault yet. Would you like to add it as a custom sandboxed app to open this link?")
+            .setPositiveButton("Add Custom Website") { _, _ ->
+                showAddPlatformDialog(urlToOpen)
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+        return false
     }
 
     private fun handleIncomingIntent(incomingIntent: Intent?) {
@@ -2342,7 +2552,64 @@ class MainActivity : AppCompatActivity() {
             binding.rvDashboardFavourites.visibility = View.VISIBLE
             val previewList = allFavourites.take(5)
             dashboardFavouriteAdapter.updateFavourites(previewList)
-            binding.btnViewAllFavourites.visibility = if (allFavourites.size > 5) View.VISIBLE else View.GONE
+            binding.btnViewAllFavourites.visibility = View.VISIBLE
+            binding.btnViewAllFavourites.text = getString(
+                R.string.dashboard_favourites_view_all_count,
+                allFavourites.size
+            )
+        }
+    }
+
+    private fun launchExportFavourites() {
+        if (favouritesManager.getFavouritesCount() == 0) {
+            Toast.makeText(this, R.string.toast_export_favourites_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dateStamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        exportFavouritesLauncher.launch("socialvault_favourites_$dateStamp.json")
+    }
+
+    private fun launchImportFavourites() {
+        importFavouritesLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+    }
+
+    private fun handleImportedFavouritesJson(jsonContent: String) {
+        val existingCount = favouritesManager.getFavouritesCount()
+        if (existingCount > 0) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_import_mode_title)
+                .setMessage(getString(R.string.dialog_import_mode_msg, existingCount))
+                .setPositiveButton(R.string.btn_import_merge) { _, _ ->
+                    applyImportedFavourites(jsonContent, replaceExisting = false)
+                }
+                .setNeutralButton(R.string.btn_import_replace) { _, _ ->
+                    applyImportedFavourites(jsonContent, replaceExisting = true)
+                }
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show()
+        } else {
+            applyImportedFavourites(jsonContent, replaceExisting = false)
+        }
+    }
+
+    private fun applyImportedFavourites(jsonContent: String, replaceExisting: Boolean) {
+        val result = favouritesManager.importFromJson(jsonContent, replaceExisting)
+        result.onSuccess { summary ->
+            Toast.makeText(
+                this,
+                getString(
+                    R.string.toast_import_favourites_summary,
+                    summary.addedCount,
+                    summary.updatedCount,
+                    summary.skippedCount
+                ),
+                Toast.LENGTH_LONG
+            ).show()
+            updateDashboardFavourites()
+            updateFavouriteButtonState()
+            activeFavouritesSheetRefresh?.invoke()
+        }.onFailure {
+            Toast.makeText(this, R.string.toast_import_favourites_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2429,6 +2696,34 @@ class MainActivity : AppCompatActivity() {
         val sheetDialog = BottomSheetDialog(this)
         val sheetBinding = LayoutFavouritesSheetBinding.inflate(layoutInflater)
         sheetDialog.setContentView(sheetBinding.root)
+        sheetDialog.behavior.skipCollapsed = true
+        sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        var selectedPlatformKey: String? = null
+        var isBindingChips = false
+
+        val refreshSheet: () -> Unit = {
+            selectedPlatformKey = rebuildFavouriteFilterChips(
+                sheetBinding = sheetBinding,
+                selectedPlatformKey = selectedPlatformKey,
+                onPlatformSelected = { newKey ->
+                    if (!isBindingChips) {
+                        selectedPlatformKey = newKey
+                        updateFavouritesSheetState(
+                            sheetBinding = sheetBinding,
+                            query = sheetBinding.etFavSearch.text?.toString().orEmpty(),
+                            platformKey = selectedPlatformKey
+                        )
+                    }
+                },
+                setBindingState = { isBindingChips = it }
+            )
+            updateFavouritesSheetState(
+                sheetBinding = sheetBinding,
+                query = sheetBinding.etFavSearch.text?.toString().orEmpty(),
+                platformKey = selectedPlatformKey
+            )
+        }
 
         val sheetAdapter = FavouriteAdapter(
             favourites = favouritesManager.getAllFavourites(),
@@ -2439,7 +2734,7 @@ class MainActivity : AppCompatActivity() {
             },
             onFavouriteOptionsClick = { fav, anchorView ->
                 showFavouriteItemOptions(fav, anchorView, onUpdated = {
-                    updateFavouritesSheetState(sheetBinding)
+                    refreshSheet()
                     updateDashboardFavourites()
                 })
             }
@@ -2450,6 +2745,22 @@ class MainActivity : AppCompatActivity() {
             adapter = sheetAdapter
         }
 
+        sheetBinding.etFavSearch.doAfterTextChanged { text ->
+            updateFavouritesSheetState(
+                sheetBinding = sheetBinding,
+                query = text?.toString().orEmpty(),
+                platformKey = selectedPlatformKey
+            )
+        }
+
+        sheetBinding.btnExportFavourites.setOnClickListener {
+            launchExportFavourites()
+        }
+
+        sheetBinding.btnImportFavourites.setOnClickListener {
+            launchImportFavourites()
+        }
+
         sheetBinding.btnClearAllFavourites.setOnClickListener {
             if (favouritesManager.getFavouritesCount() == 0) return@setOnClickListener
             MaterialAlertDialogBuilder(this)
@@ -2458,7 +2769,9 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.btn_clear_all) { _, _ ->
                     favouritesManager.clearAll()
-                    updateFavouritesSheetState(sheetBinding)
+                    selectedPlatformKey = null
+                    sheetBinding.etFavSearch.text?.clear()
+                    refreshSheet()
                     updateDashboardFavourites()
                     updateFavouriteButtonState()
                     Toast.makeText(this, "Favourites cleared", Toast.LENGTH_SHORT).show()
@@ -2466,21 +2779,102 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        updateFavouritesSheetState(sheetBinding)
+        activeFavouritesSheetRefresh = refreshSheet
+        sheetDialog.setOnDismissListener {
+            activeFavouritesSheetRefresh = null
+        }
+
+        refreshSheet()
         sheetDialog.show()
     }
 
-    private fun updateFavouritesSheetState(sheetBinding: LayoutFavouritesSheetBinding) {
-        val list = favouritesManager.getAllFavourites()
-        (sheetBinding.rvFavourites.adapter as? FavouriteAdapter)?.updateFavourites(list)
-        if (list.isEmpty()) {
+    private fun createFilterChip(label: String, tagValue: String?): Chip {
+        val drawable = com.google.android.material.chip.ChipDrawable.createFromAttributes(
+            this,
+            null,
+            0,
+            com.google.android.material.R.style.Widget_Material3_Chip_Filter
+        )
+        return Chip(this).apply {
+            setChipDrawable(drawable)
+            id = View.generateViewId()
+            text = label
+            isCheckable = true
+            tag = tagValue
+        }
+    }
+
+    private fun rebuildFavouriteFilterChips(
+        sheetBinding: LayoutFavouritesSheetBinding,
+        selectedPlatformKey: String?,
+        onPlatformSelected: (String?) -> Unit,
+        setBindingState: (Boolean) -> Unit
+    ): String? {
+        val distinct = favouritesManager.getDistinctPlatforms()
+        val resolvedSelection = if (distinct.any { it.platformKey == selectedPlatformKey }) {
+            selectedPlatformKey
+        } else {
+            null
+        }
+
+        setBindingState(true)
+        try {
+            val chipGroup = sheetBinding.chipGroupFavPlatform
+            chipGroup.removeAllViews()
+
+            val totalCount = favouritesManager.getFavouritesCount()
+            val allChip = createFilterChip("${getString(R.string.chip_category_all)} ($totalCount)", null)
+            chipGroup.addView(allChip)
+
+            var checkedChipId = allChip.id
+            for (entry in distinct) {
+                val chip = createFilterChip("${entry.platformName} (${entry.count})", entry.platformKey)
+                if (entry.platformKey == resolvedSelection) {
+                    checkedChipId = chip.id
+                }
+                chipGroup.addView(chip)
+            }
+
+            chipGroup.check(checkedChipId)
+            chipGroup.setOnCheckedStateChangeListener { group, checkedIds ->
+                val checkedId = checkedIds.firstOrNull()
+                val selectedView = if (checkedId != null) group.findViewById<Chip>(checkedId) else null
+                onPlatformSelected(selectedView?.tag as? String)
+            }
+        } finally {
+            setBindingState(false)
+        }
+        return resolvedSelection
+    }
+
+    private fun updateFavouritesSheetState(
+        sheetBinding: LayoutFavouritesSheetBinding,
+        query: String = "",
+        platformKey: String? = null
+    ) {
+        val allList = favouritesManager.getAllFavourites()
+        val filtered = FavouritesManager.filterFavourites(allList, query, platformKey)
+        (sheetBinding.rvFavourites.adapter as? FavouriteAdapter)?.updateFavourites(filtered)
+
+        val hasAny = allList.isNotEmpty()
+        sheetBinding.tilFavSearch.visibility = if (hasAny) View.VISIBLE else View.GONE
+        sheetBinding.scrollFavFilters.visibility = if (hasAny) View.VISIBLE else View.GONE
+        sheetBinding.btnClearAllFavourites.visibility = if (hasAny) View.VISIBLE else View.GONE
+        sheetBinding.btnExportFavourites.isEnabled = hasAny
+
+        if (!hasAny) {
+            sheetBinding.tvEmptyFavTitle.setText(R.string.empty_favourites_title)
+            sheetBinding.tvEmptyFavDesc.setText(R.string.empty_favourites_desc)
             sheetBinding.layoutEmptyFavourites.visibility = View.VISIBLE
             sheetBinding.rvFavourites.visibility = View.GONE
-            sheetBinding.btnClearAllFavourites.visibility = View.GONE
+        } else if (filtered.isEmpty()) {
+            sheetBinding.tvEmptyFavTitle.setText(R.string.empty_favourites_filtered_title)
+            sheetBinding.tvEmptyFavDesc.setText(R.string.empty_favourites_filtered_desc)
+            sheetBinding.layoutEmptyFavourites.visibility = View.VISIBLE
+            sheetBinding.rvFavourites.visibility = View.GONE
         } else {
             sheetBinding.layoutEmptyFavourites.visibility = View.GONE
             sheetBinding.rvFavourites.visibility = View.VISIBLE
-            sheetBinding.btnClearAllFavourites.visibility = View.VISIBLE
         }
     }
 
