@@ -1,6 +1,6 @@
 # Security Policy
 
-The SocialVault project takes the privacy and security of users seriously. SocialVault is an open-source, hardened social media vault and sandboxed web wrapper designed to isolate platform access, prevent cross-site tracking, strip metadata, and protect user data.
+The SocialVault project takes the privacy and security of users seriously. SocialVault is an open-source, hardened web vault and sandboxed wrapper designed to isolate platform access, prevent cross-site tracking, strip metadata, and protect user data across social networks and e-commerce marketplaces.
 
 ---
 
@@ -51,13 +51,15 @@ To help us investigate and reproduce the issue quickly, please include:
 
 SocialVault adheres to the **Principle of Least Privilege** and defensive engineering:
 
-1. **Zero Dangerous Permissions:** SocialVault declares only `android.permission.INTERNET` access. No camera, microphone, contacts, location, or storage permissions are declared.
-2. **Chromium Multi-Profile Isolation:** Each platform runs in a hermetic, segregated Chromium `Profile` container (`WebViewFeature.MULTI_PROFILE`). Cookies, LocalStorage, IndexedDB, and CacheStorage are physically separated between platforms.
+1. **Zero Dangerous Permissions:** SocialVault declares only `android.permission.INTERNET` access. No camera, microphone, contacts, location, or storage permissions are declared. Favourites backup import and export leverage Android's system Storage Access Framework (SAF) document pickers.
+2. **Chromium Multi-Profile Isolation:** Each platform runs in a hermetic, segregated Chromium `Profile` container (`WebViewFeature.MULTI_PROFILE`). Cookies, LocalStorage, IndexedDB, and CacheStorage are physically separated between platforms (both social media and e-commerce services).
 3. **Real-Time In-Flight Tracker Blocking (`TrackerBlocker`):** Intercepts network requests in real time to drop known third-party tracking beacons, analytics scripts, and ad networks (Google Analytics/Ads, Meta Pixel, TikTok Analytics, Criteo, Hotjar, Clarity, AppsFlyer, etc.).
 4. **Privacy by Default (`FLAG_SECURE`, GPC & DNT):** Protects against shoulder surfing and prevents task switcher thumbnail leaks in the Android recent apps overview (`FLAG_SECURE`). Automatically injects `Sec-GPC: 1` (Global Privacy Control) and `DNT: 1` (Do Not Track) into DOM environments.
-5. **Automatic EXIF Metadata Scrubbing:** Automatically scrubs GPS coordinates, hardware serial numbers, and timestamps from media before upload while normalizing image orientation.
-6. **Pre-Execution URL Polishing:** Automatically strips tracking tokens (`igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`, `fbclid`, `utm_*`) from incoming deep links, pasted URLs, and outgoing shares.
-7. **No Cloud Synchronization & Backup:** Android Auto-Backup (`android:allowBackup="false"`) and ADB extraction (`android:fullBackupContent="false"`) are explicitly disabled in the manifest.
+5. **Renderer Crash Resilience (`onRenderProcessGone`):** Gracefully isolates and recovers from WebView renderer process terminations across all active platform tabs and modal downloaders, preventing application denial of service.
+6. **Automatic EXIF Metadata Scrubbing:** Automatically scrubs GPS coordinates, hardware serial numbers, and timestamps from media before upload while normalizing image orientation.
+7. **Pre-Execution URL Polishing:** Automatically strips tracking tokens (`igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`, `fbclid`, `utm_*`) and e-commerce affiliate/tracking parameters (`tag`, `ref`, `qid`, `mkcid`, `aff_*`, `wmc`, `affid`, etc.) from incoming deep links, pasted URLs, and outgoing shares.
+8. **SAF Backup Input Hardening:** Private bookmark backups imported via SAF are bounded by a 5MB size guard to prevent OOM DoS and enforce strict HTTP/HTTPS scheme validation to prevent Stored XSS or Local File Inclusion.
+9. **No Cloud Synchronization & Backup:** Android Auto-Backup (`android:allowBackup="false"`) and ADB extraction (`android:fullBackupContent="false"`) are explicitly disabled in the manifest.
 
 ---
 
@@ -65,5 +67,5 @@ SocialVault adheres to the **Principle of Least Privilege** and defensive engine
 
 For complete technical specifications, threat model analysis, WebView sandboxing, and compliance documentation, please see:
 
-- 🛡️ **[Comprehensive Security & Privacy Audit](docs/SECURITY_AUDIT.md)**: Deep dive into the threat model, WebView multi-profile sandboxing, real-time tracker blocking, GPC/DNT injection, and OWASP MASVS compliance.
+- 🛡️ **[Comprehensive Security & Privacy Audit](docs/SECURITY_AUDIT.md)**: Deep dive into the threat model, WebView multi-profile sandboxing, real-time tracker blocking, GPC/DNT injection, SAF backup hardening, renderer resilience, and OWASP MASVS compliance.
 - ⚖️ **[FOSS Compliance Audit](docs/FOSS_AUDIT.md)**: Full verification of 100% Free and Open Source dependencies, GPL-3.0 compatibility (`NewPipeExtractor`), zero binary blobs, and asset licensing.

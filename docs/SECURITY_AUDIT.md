@@ -3,34 +3,38 @@
 **Project:** SocialVault  
 **Package / Application ID:** `com.heronikostudios.socialvault`  
 **Repository:** `https://github.com/GabryDX/SocialVault`  
-**Audit Date:** September 21, 2026  
+**Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 80/80 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 92/92 Unit Tests Passing)**  
 
 ---
 
 ## 1. Executive Summary
 
-SocialVault is an Android sandboxed web client designed to provide isolated, privacy-centric access to major social media platforms without native device tracking. This security audit examines the application against the **OWASP Mobile Application Security Verification Standard (MASVS v2.0)**, assessing the attack surface, WebView configurations, IPC boundaries, data retention, network traffic, and code resilience.
+SocialVault is an Android sandboxed web client designed to provide isolated, privacy-centric access to social media platforms, e-commerce marketplaces, and custom web applications without native device tracking. This security audit examines the application against the **OWASP Mobile Application Security Verification Standard (MASVS v2.0)**, assessing the attack surface, WebView configurations, IPC boundaries, data retention, network traffic, and code resilience.
 
 ### Key Security Achievements
 * **Chromium Multi-Profile Isolation:** On Android 8.0+ / Chromium 88+, leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
+* **E-Commerce & Marketplace Sandboxing:** Extends hermetic container isolation to major shopping portals (Amazon, eBay, AliExpress, Vinted, Wallapop, Zalando, ASOS) with domain whitelists and targeted affiliate and commercial tracking parameter stripping.
 * **Real-Time Tracker & Telemetry Blocking:** Embedded `TrackerBlocker` intercepts network requests in-flight via `shouldInterceptRequest`, returning empty 204 responses for known third-party tracking beacons, cross-site ad networks, and behavioral telemetry (Google Analytics/Ads, Meta Pixel, TikTok Analytics, Criteo, Taboola, Outbrain, Hotjar, Clarity, AppsFlyer, Adjust, etc.).
+* **Zero-Permission SAF Favourites Backup:** Storage Access Framework (SAF) export and import (`CreateDocument` / `OpenDocument`) for bookmarks without requiring `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE`. Features a 5MB memory guard against Out-Of-Memory (OOM) DoS and strict URI scheme validation rejecting `javascript:`, `file:`, `data:`, and `content:` schemes to prevent Stored XSS and Local File Inclusion (LFI).
 * **Privacy Signal Injection (GPC & DNT):** Automatically injects `navigator.globalPrivacyControl = true` and `navigator.doNotTrack = '1'` into DOM environments to assert user privacy preferences across all loaded pages.
 * **Screen & App Switcher Privacy (`FLAG_SECURE`):** Hardened window security prevents shoulder surfing, screen capture/recording, and blocks app content from leaking into Android's recent apps switcher / task thumbnail previews.
 * **Unconditional Hardware Sensor & Web Permission Denial:** Explicit defense-in-depth in `WebChromeClient`: web geolocation requests (`onGeolocationPermissionsShowPrompt`) are unconditionally rejected, and web camera, microphone, and sensor access requests (`onPermissionRequest`) are unconditionally denied.
 * **Scoped Downloads & Path Traversal Sanitization:** All downloaded filenames are sanitized via `sanitizeFileName` and `resolveFileName`, stripping path traversal sequences (`../`), illegal filesystem characters, and resolving accurate MIME types and extensions. Downloads target public `Environment.DIRECTORY_DOWNLOADS` via Android system `DownloadManager` with zero shared storage permissions on Android 10+.
 * **In-App Cobalt Sandbox:** Provides an isolated in-app bottom sheet loading an open-source Cobalt instance (`cobalt.tools`) for media downloads without exposing browsing contexts or redirecting to unvetted external browsers.
 * **Private Favourites (Anti-Profiling Bookmarks):** User bookmarks and saved links are stored strictly in private client storage outside social platform servers, mitigating algorithmic behavioral profiling, with automated tracking stripping on save.
+* **Fine-Grained Domain Perimeter Management:** Users can inspect and customize allowed domain whitelists per platform. Host inputs are strictly cleaned and validated to prevent malicious wildcard injections.
 * **Zero JavaScript Bridges:** No `@JavascriptInterface` annotations or native object bridges exposed to web content, eliminating JavaScript-to-native Remote Code Execution (RCE).
 * **Hermetic Domain Isolation:** Custom per-platform sandboxing (`Platform.isDomainAllowed()`) restricts WebView execution strictly to authorized service origins.
 * **Local Storage Protection:** Explicitly disabled `file://` and `content://` scheme loading (`allowFileAccess = false`, `allowContentAccess = false`).
 * **Intent Redirection Immunity:** Strict sanitization of external intent dispatches (`CATEGORY_BROWSABLE` enforced; `component` and `selector` explicitly cleared).
 * **Zero Cleartext Traffic:** TLS enforced across all network layers via `android:usesCleartextTraffic="false"`.
-* **Renderer Crash Resilience:** Full implementation of `onRenderProcessGone` to gracefully isolate and terminate crashed render processes without compromising the host application.
+* **Renderer Crash Resilience:** Full implementation of `onRenderProcessGone` across both main platform WebViews and modal WebViews (Cobalt downloader) to gracefully isolate and terminate crashed render processes without compromising the host application.
+* **In-Memory Host Resolution Cache:** Thread-safe `LruCache(256)` prevents CPU exhaustion and allocation storms during frequent URL evaluations.
 * **Principle of Least Privilege:** Zero dangerous runtime permissions required (no camera, audio, contacts, location, or storage permissions). Only `android.permission.INTERNET` declared.
 * **Automatic EXIF Metadata Scrubbing:** Embedded `MetadataStripper` sanitizes photos prior to web uploads (removing GPS coordinates, camera hardware serials, and timestamps while normalizing orientation).
-* **Pre-Execution URL Polishing & Tracking Stripping:** Native `UrlPolisher` scrubs universal and platform-specific tracking parameters (e.g. `igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`, `fbclid`, `utm_*`) before links are loaded, shared, or stored.
+* **Pre-Execution URL Polishing & Tracking Stripping:** Native `UrlPolisher` scrubs universal, social, and e-commerce tracking parameters (e.g. `igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`, `fbclid`, `tag`, `ref`, `qid`, `sr`, `mkcid`, `mkevt`, `_trkparms`, `aff_*`, `pdp_npi`, `wmc`, `opc`, `affid`, `channelref`, `utm_*`) before links are loaded, shared, or stored.
 * **Granular Per-Platform Data Wiping & Storage Sanitization:** Dedicated `PlatformStorageManager` enables surgical data wipes (cookies, DOM storage, IndexedDB, CacheStorage) and profile container deletion per platform without cross-contaminating other authenticated services or requiring full app resets.
 
 ---
@@ -59,6 +63,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 |  | - allowFileAccess = false                              |                  |                  |
 |  | - allowContentAccess = false                           |                  |                  |
 |  | - MIXED_CONTENT_NEVER_ALLOW                            |                  |                  |
+|  | - onRenderProcessGone: crash recovery                  |                  |                  |
 |  | - Zero @JavascriptInterface bridges                    |                  |                  |
 |  +---------------------------+----------------------------+                  |                  |
 |                              |                                               |                  |
@@ -75,6 +80,8 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 | :--- | :---: | :--- | :---: |
 | **Cross-Platform Session Leaking & Storage Tracking** | High | Chromium Multi-Profile containers (`WebViewFeature.MULTI_PROFILE`) physically isolate cookies, LocalStorage, IndexedDB, and cache per platform. | **None** |
 | **Third-Party Telemetry & Analytics Exfiltration** | High | In-flight request interception (`TrackerBlocker`) inspects network URIs and returns empty responses (200/204) for known tracking beacons and ad networks. | **None** |
+| **E-Commerce Affiliate Tracking & Behavioral Profiling** | Medium | `UrlPolisher` scrubs marketplace tracking parameters (`tag`, `ref`, `qid`, `mkcid`, `aff_*`, `wmc`, `affid`, etc.) across shopping URLs. | **None** |
+| **Malicious Backup Import (Stored XSS / LFI)** | High | SAF import validates URL schemes (`http://` and `https://` only; drops `javascript:`, `file:`, `data:`, `content:`). Implements a 5MB buffer cap to prevent OOM DoS. | **None** |
 | **Screen Snooping & Recent Tasks Exposure** | Medium | `FLAG_SECURE` window attribute blocks screenshots, screen recording, and masks app thumbnails in Android Recent Apps overview. | **None** |
 | **Unauthorized Geolocation & Sensor Access** | Medium | Explicit defense-in-depth: `onGeolocationPermissionsShowPrompt` and `onPermissionRequest` unconditionally reject all hardware/sensor access prompts. | **None** |
 | **Path Traversal via Download Filenames** | High | `sanitizeFileName` strips directory traversal sequences (`../`), delimiters, and illegal filesystem characters before passing to `DownloadManager`. | **None** |
@@ -82,8 +89,9 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 | **Local File Exfiltration via `file://`** | High | `allowFileAccess = false` and `allowContentAccess = false`; `shouldOverrideUrlLoading` blocks `file:`, `content:`, and `data:` navigation. | **None** |
 | **Intent Redirection / Activity Hijacking** | High | External link dispatcher explicitly strips `component` and `selector` on `intent:` schemes and applies `Intent.CATEGORY_BROWSABLE`. | **None** |
 | **Man-in-the-Middle (MitM) Attack** | High | `usesCleartextTraffic="false"` blocks plain HTTP. Default SSL validation preserved; invalid certificates are rejected. | **None** |
-| **Over-Privilege Vulnerability** | Medium | Zero dangerous runtime permissions declared (no camera, mic, location, storage). App requests only `INTERNET`. | **None** |
-| **Renderer Crash DoS** | Medium | `onRenderProcessGone` implemented in `WebViewClient` to clean up and destroy crashed web instances without terminating the app. | **None** |
+| **Over-Privilege Vulnerability** | Medium | Zero dangerous runtime permissions declared (no camera, mic, location, storage). App requests only `INTERNET`. SAF used for backup files. | **None** |
+| **Renderer Crash DoS** | Medium | `onRenderProcessGone` implemented in both main tab and modal `WebViewClient` instances to clean up and destroy crashed web instances without terminating the app. | **None** |
+| **Host Extraction CPU Exhaustion / ReDoS** | Low | `Platform.extractHost` caches validated hostnames in a thread-safe `LruCache(256)`, preventing repeated regex and URI parsing overhead. | **None** |
 | **Data Leakage via Cloud/ADB Backup** | Medium | `allowBackup="false"`, `data_extraction_rules.xml`, and `backup_rules.xml` exclude SharedPreferences, databases, and web storage. | **None** |
 
 ---
@@ -119,9 +127,11 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 * **Criterion 4: Granular per-platform cache clearing and data wiping.**  
   *`PlatformStorageManager.wipeDataForPlatform()` physically deletes the platform's isolated Multi-Profile container via `ProfileStore.deleteProfile()`, purging all associated cookies, databases, and caches.*  
   *As defense-in-depth, legacy/default CookieManager and WebStorage origins matching platform candidate domains are actively expired (`Max-Age=0`) and purged, leaving other platforms and credentials completely untouched.*
-* **Criterion 5: Private Favourites (Anti-Profiling Storage).**  
-  *Saved bookmarks are persisted locally in `social_vault_favourites.xml` in private storage, preventing social platform algorithms from profiling user interests through cloud-saved bookmarks.*  
-  *URLs are automatically scrubbed via `UrlPolisher` upon saving.*
+* **Criterion 5: Private Favourites (Anti-Profiling Storage) & SAF Backup Security.**  
+  *Saved bookmarks are persisted locally in `social_vault_favourites.xml` in private storage, preventing platform algorithms from profiling user interests through cloud-saved bookmarks.*  
+  *URLs are automatically scrubbed via `UrlPolisher` upon saving.*  
+  *Export and import operations use Android's Storage Access Framework (SAF) (`ActivityResultContracts.CreateDocument` and `OpenDocument`) with zero storage permissions.*  
+  *Imported JSON streams are capped at 5MB to prevent memory exhaustion, and all URLs are strictly validated to allow only `http://` and `https://` protocols, eliminating stored XSS or local file inclusion risks.*
 
 ---
 
@@ -184,13 +194,13 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 
 * **Criterion 4: Deep Linking & External Link Ingestion Security.**  
   *External deep links (`ACTION_VIEW`) and shared links (`ACTION_SEND`) are intercepted and evaluated against `PlatformManager.findMatchingPlatform()` prior to loading.*  
-  *Arbitrary third-party or untrusted URLs are strictly rejected from launching in the sandboxed social tabs, mitigating sandbox injection, URL spoofing, and phishing attacks.*  
+  *Arbitrary third-party or untrusted URLs are strictly rejected from launching in the sandboxed tabs, mitigating sandbox injection, URL spoofing, and phishing attacks.*  
   *Clipboard contents are sanitized and validated with regex URL extraction before population in the paste dialog.*  
   *`MainActivity` declares `android:launchMode="singleTask"`, ensuring that external links route cleanly into the running task via `onNewIntent` and preventing task hijacking or duplicate process leaks.*
 
 * **Criterion 5: Pre-Execution URL Polishing & Tracking Token Stripping.**  
   *All external, in-app pasted, and outgoing shared URLs are sanitized via `UrlPolisher.polishUrl()` before being loaded into WebViews, stored in favourites, or shared with external apps.*  
-  *Universal tracking parameters (`utm_*`, `fbclid`, `gclid`, `twclid`, `msclkid`, etc.) and platform-specific referral/share IDs (`igsh` on Instagram, `_t`/`_r`/`sender_device` on TikTok, `si` on YouTube, `s`/`t` on X, `mibextid` on Facebook, `rcm` on LinkedIn) are stripped while strictly preserving functional video identifiers and timestamps (`v`, `t`, `start`, `list`).*
+  *Universal tracking parameters (`utm_*`, `fbclid`, `gclid`, `twclid`, `msclkid`, etc.), social referral IDs (`igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`), and e-commerce tracking tokens (`tag`, `ref`, `qid`, `sr`, `mkcid`, `mkevt`, `_trkparms`, `aff_*`, `pdp_npi`, `wmc`, `opc`, `affid`, `channelref`) are stripped while strictly preserving functional video identifiers, product variants, and search queries (`v`, `t`, `start`, `list`, `k`, `_nkw`, `psc`, `page`).*
 
 * **Criterion 6: Screen & App Switcher Privacy (`FLAG_SECURE`).**  
   *When enabled (default), `WindowManager.LayoutParams.FLAG_SECURE` is applied to the window, preventing screenshots, screen recordings, and hiding window contents from Android's recent apps switcher thumbnails.*
@@ -220,9 +230,9 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
   ```
 * **Criterion 2: Debuggable flag.**  
   *`android:debuggable` is omitted from `AndroidManifest.xml` and defaults to `false` in release builds.*
-* **Criterion 3: Static Analysis Hygiene.**  
-  *Android Lint executed across all debug and release variants reporting 0 critical, 0 high, and 0 security-related issues.*
-  *Comprehensive automated unit test suite achieves 100% pass rate (66 passing tests across 9 test suites).*
+* **Criterion 3: Static Analysis Hygiene & Automated Testing.**  
+  *Android Lint executed across all debug and release variants reporting 0 critical, 0 high, and 0 security-related issues.*  
+  *Comprehensive automated unit test suite achieves 100% pass rate (92 passing tests across 11 test suites).*
 
 ---
 
@@ -230,7 +240,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 
 | Setting / Practice | Status | Rationale |
 | :--- | :---: | :--- |
-| `javaScriptEnabled` | **Required (`true`)** | Social platforms require dynamic DOM rendering. |
+| `javaScriptEnabled` | **Required (`true`)** | Web platforms require dynamic DOM rendering. |
 | `@JavascriptInterface` Bridges | **None (0 exposed)** | Eliminates JavaScript-to-Java RCE and credential theft vectors. |
 | `allowFileAccess` | **Disabled (`false`)** | Prevents accessing `file:///sdcard/` or local app storage. |
 | `allowContentAccess` | **Disabled (`false`)** | Prevents loading `content://` URIs from Content Providers. |
@@ -242,10 +252,12 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 | Screen Privacy Mode | **Enabled (`FLAG_SECURE`)** | Prevents screen captures and task switcher preview leaks. |
 | Geolocation Prompts | **Unconditionally Denied** | `onGeolocationPermissionsShowPrompt` -> `invoke(origin, false, false)`. |
 | Web Sensor Permissions | **Unconditionally Denied** | `onPermissionRequest` -> `request.deny()`. |
-| `onRenderProcessGone` | **Implemented** | Destroys crashed webview instances; prevents app termination. |
+| `onRenderProcessGone` | **Implemented Across All WebViews** | Destroys crashed webview instances; prevents app termination. |
 | `onReceivedSslError` | **Default (Cancel)** | Enforces strict TLS verification without insecure bypasses. |
 | Domain Perimeter Check | **Strictly Enforced** | Non-whitelisted hosts cannot execute inside the vault container. |
 | Download Path Traversal | **Sanitized & Blocked** | Strips traversal sequences (`../`) and illegal characters. |
+| SAF Backup Validation | **5MB Guard & Scheme Filtering** | Restricts backup import to HTTP/HTTPS; protects against DoS. |
+| Host Resolution Caching | **Enabled (`LruCache(256)`)** | Thread-safe in-memory caching mitigates CPU parsing exhaustion. |
 
 ---
 
@@ -253,14 +265,15 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 
 | Permission | Protection Level | Necessity | Justification |
 | :--- | :---: | :---: | :--- |
-| `android.permission.INTERNET` | Normal | **Required** | Accessing remote web endpoints of social media services. |
+| `android.permission.INTERNET` | Normal | **Required** | Accessing remote web endpoints of sandboxed services. |
 | `android.permission.CAMERA` | Dangerous | **Removed** | Web uploads use the Android System File Picker (`createIntent()`). Direct camera hardware access is not required. |
 | `android.permission.RECORD_AUDIO` | Dangerous | **Removed** | Voice recording is not performed natively by the client. |
 | `android.permission.MODIFY_AUDIO_SETTINGS` | Normal | **Removed** | Unused native audio modification. |
 | `android.permission.ACCESS_FINE_LOCATION` | Dangerous | **Removed** | Location access is blocked unconditionally. |
 | `android.permission.WRITE_EXTERNAL_STORAGE`| Dangerous | **Removed** | Uses scoped storage / `DownloadManager` targeting public downloads. |
+| `android.permission.READ_EXTERNAL_STORAGE` | Dangerous | **Removed** | Favourites export and import uses Android Storage Access Framework (SAF). Direct filesystem reading is unnecessary. |
 
-> **Conclusion on Permissions:** SocialVault operates under the ultimate principle of least privilege, requiring only `INTERNET` access. The app possesses no permissions to access local files, user contacts, camera, microphone, or geographical location.
+> **Conclusion on Permissions:** SocialVault operates under the ultimate principle of least privilege, requiring only `INTERNET` access. The app possesses no permissions to access local files, user contacts, camera, microphone, geographical location, or external storage.
 
 ---
 
@@ -274,7 +287,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (80 Tests / 11 Suites)
+### Complete Test Suite Execution Output (92 Tests / 11 Suites)
 
 ```
 <testsuite name="com.heronikostudios.socialvault.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
@@ -290,30 +303,39 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="inferMediaFormat_fallsBackToIsImage"/>
   <testcase name="inferMediaFormat_detectsQueryParams"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.FavouritesManagerTest" tests="9" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.socialvault.FavouritesManagerTest" tests="14" skipped="0" failures="0" errors="0">
   <testcase name="testUpdateTitle_changesStoredTitle"/>
+  <testcase name="testFilterFavourites_byQueryAndPlatform"/>
   <testcase name="testClearAll_removesEverything"/>
   <testcase name="testAddFavourite_cleansTrackingAndSaves"/>
+  <testcase name="testImport_invalidJsonReturnsFailure"/>
   <testcase name="testFavouriteSerializationAndDeserialization"/>
   <testcase name="testPersistence_survivesReloadFromPreferences"/>
   <testcase name="testAddFavourite_updatesExistingInsteadOfDuplicating"/>
   <testcase name="testRemoveFavourite_byIdAndByUrl"/>
+  <testcase name="testImport_replaceModeReplacesExistingAndDeduplicates"/>
+  <testcase name="testExportAndImport_wrappedAndRawArrayFormats"/>
   <testcase name="testChangeListener_calledOnModifications"/>
   <testcase name="testNormalizeUrl_stripsTrackingAndTrailingSlash"/>
+  <testcase name="testImport_mergeUpdatesChangedTitlesAndRejectsUnsafeSchemes"/>
 </testsuite>
 <testsuite name="com.heronikostudios.socialvault.FullscreenOrientationHelperTest" tests="7" skipped="0" failures="0" errors="0">
-  <testcase name="testInstagram_alwaysReturnsPortrait"/>
-  <testcase name="testTikTokAndThreads_alwaysReturnPortrait"/>
-  <testcase name="testYouTube_shortsReturnsPortrait_standardReturnsLandscape"/>
-  <testcase name="testTwitch_returnsLandscape"/>
   <testcase name="testGenericPlatforms_reelsOrStoriesUrlReturnsPortrait"/>
-  <testcase name="testGenericPlatforms_standardUrlsReturnDynamicEvaluation"/>
+  <testcase name="testYouTube_shortsReturnsPortrait_standardReturnsLandscape"/>
   <testcase name="testCaseInsensitivityAndNullUrl"/>
+  <testcase name="testInstagram_alwaysReturnsPortrait"/>
+  <testcase name="testTwitch_returnsLandscape"/>
+  <testcase name="testTikTokAndThreads_alwaysReturnPortrait"/>
+  <testcase name="testGenericPlatforms_standardUrlsReturnDynamicEvaluation"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.ImageExtractorHelperTest" tests="7" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.socialvault.ImageExtractorHelperTest" tests="11" skipped="0" failures="0" errors="0">
+  <testcase name="testParseExtractedImages_replacesLowerResolutionWithMaster"/>
+  <testcase name="testGenerateStoryFileName"/>
+  <testcase name="testParseActiveMedia_validVideoAndImage"/>
   <testcase name="testGenerateSafeFileName_instagramCarouselAndSingle"/>
   <testcase name="testParseExtractedImages_validJson"/>
   <testcase name="testGenerateSafeFileName_differentPlatforms"/>
+  <testcase name="testCleanMediaUrl_removesByteRangesAndUnescapes"/>
   <testcase name="testParseExtractedImages_filtersNonHttpAndDuplicates"/>
   <testcase name="testParseExtractedImages_emptyAndInvalidJson"/>
   <testcase name="testOptimizeTwitterImageUrl_upgradesResolution"/>
@@ -331,14 +353,15 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="getCandidateDomains_resolvesYouTubeDomainsAndGoogleAuth"/>
   <testcase name="getCandidateDomains_resolvesTikTokDomainsAndShortLinks"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="8" skipped="0" failures="0" errors="0">
-  <testcase name="findMatchingPlatform_matchesPopularPlatformsAndShortLinks"/>
+<testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="9" skipped="0" failures="0" errors="0">
   <testcase name="domainAllowed_matchesExactAndSubdomain"/>
   <testcase name="normalizeUrl_addsHttpsWhenMissingAndTrims"/>
+  <testcase name="findMatchingPlatform_matchesSocialAndShoppingPresets"/>
   <testcase name="domainAllowed_rejectsNonHttpSchemesAndMalformedUrls"/>
+  <testcase name="platformCategory_parsesCaseInsensitiveAndFallsBackToCustom"/>
   <testcase name="findMatchingPlatform_rejectsUnsupportedDomains"/>
-  <testcase name="defaultPlatforms_orderedByPopularity"/>
   <testcase name="cobaltInstance_defaultConstantIsValidUrl"/>
+  <testcase name="presetCatalog_containsSocialMediaAndShoppingCategories"/>
   <testcase name="customPlatform_allowedDomainsDerivedFromUrl"/>
 </testsuite>
 <testsuite name="com.heronikostudios.socialvault.TrackerBlockerTest" tests="8" skipped="0" failures="0" errors="0">
@@ -360,13 +383,15 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="testTwitterStreamItemPropertiesAndSanitization"/>
   <testcase name="testExtractStreamsNoVideoInPost"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.UrlPolisherTest" tests="10" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.socialvault.UrlPolisherTest" tests="12" skipped="0" failures="0" errors="0">
   <testcase name="polishUrl_removesInstagramTracking"/>
   <testcase name="polishUrl_leavesCleanUrlsUnchanged"/>
+  <testcase name="polishUrl_removesAmazonTrackingWhilePreservingSearchAndVariant"/>
   <testcase name="polishUrl_removesYouTubeTrackingWhilePreservingFunctionalParams"/>
   <testcase name="polishUrl_handlesUrlWithoutScheme"/>
   <testcase name="polishUrl_removesThreadsAndLinkedInTracking"/>
   <testcase name="polishUrl_removesFacebookTrackingWhilePreservingVideoId"/>
+  <testcase name="polishUrl_removesEbayAliExpressAndVintedTracking"/>
   <testcase name="polishUrl_removesTwitterXTracking"/>
   <testcase name="polishUrl_removesTikTokTracking"/>
   <testcase name="polishUrl_removesRedditTracking"/>
@@ -386,18 +411,19 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **80/80 Tests Passing (100%)**
+- **Unit Test Coverage:** **92/92 Tests Passing (100%)**
 
 ---
 
 ## 7. Audit Sign-off & Recommendations
 
 SocialVault demonstrates an exemplary defensive security posture for an Android Web container application:
-1. **Multi-Profile Container Segregation:** Complete physical separation of session storage, cookies, and cache prevents cross-platform linkage.
+1. **Multi-Profile Container Segregation:** Complete physical separation of session storage, cookies, and cache prevents cross-platform linkage across social and shopping ecosystems.
 2. **In-Flight Tracker Dropping:** Real-time interception strips tracking and telemetry beacons before network transmission.
 3. **Screen & Privacy Protection:** `FLAG_SECURE` window hardening and GPC/DNT privacy assertion headers.
-4. **Isolated Execution:** User sessions in WebViews cannot traverse into the native filesystem or trigger unauthorized intents.
-5. **Minimal Footprint:** No analytics SDKs, trackers, or dangerous permissions are present.
-6. **Hardened Networking:** Strict HTTPS enforcement with complete rejection of mixed content.
+4. **Isolated Execution & Crash Resilience:** User sessions in WebViews cannot traverse into the native filesystem or trigger unauthorized intents, and renderer crashes are isolated via `onRenderProcessGone`.
+5. **Zero-Permission Backups:** SAF document pickers handle bookmark export and import without declaring filesystem storage permissions, backed by strict URI sanitization and 5MB size limits.
+6. **Minimal Footprint:** No analytics SDKs, trackers, or dangerous permissions are present.
+7. **Hardened Networking:** Strict HTTPS enforcement with complete rejection of mixed content.
 
 **Final Certification:** SocialVault is verified **Secure & Hardened** in accordance with OWASP MASVS v2.0.
