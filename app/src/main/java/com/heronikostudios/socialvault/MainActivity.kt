@@ -8,7 +8,9 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import com.google.android.material.color.DynamicColors
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -231,6 +233,10 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        platformManager = PlatformManager(this)
+        if (platformManager.isDynamicColorEnabled() && DynamicColors.isDynamicColorAvailable()) {
+            DynamicColors.applyToActivityIfAvailable(this)
+        }
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
@@ -249,7 +255,6 @@ class MainActivity : AppCompatActivity() {
             window.attributes = params
         }
 
-        platformManager = PlatformManager(this)
         favouritesManager = FavouritesManager(this)
         favouritesManager.addChangeListener {
             runOnUiThread {
@@ -901,6 +906,7 @@ class MainActivity : AppCompatActivity() {
         hideFindInPage()
         tabManager.deselectCurrentTab()
         applyFullScreenMode(false)
+        applyPlatformAccent(null)
         binding.webViewContainer.visibility = View.GONE
         binding.dashboardView.visibility = View.VISIBLE
         binding.btnShareLink.visibility = View.GONE
@@ -914,6 +920,21 @@ class MainActivity : AppCompatActivity() {
         updateNavButtons()
         updatePlatformsEmptyState()
         updateDashboardFavourites()
+    }
+
+    private fun applyPlatformAccent(platform: Platform?) {
+        val accentColor = if (platform != null) {
+            try {
+                Color.parseColor(platform.accentColor)
+            } catch (e: Exception) {
+                ContextCompat.getColor(this, R.color.accent)
+            }
+        } else {
+            ContextCompat.getColor(this, R.color.accent)
+        }
+
+        binding.progressBar.progressTintList = ColorStateList.valueOf(accentColor)
+        binding.swipeRefreshLayout.setColorSchemeColors(accentColor)
     }
 
     private fun openPlatformInNewTab(
@@ -968,6 +989,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnOpenLink.visibility = View.GONE
         binding.btnAddPlatform.visibility = View.GONE
         binding.tvHeaderTitle.text = tab.title.ifEmpty { tab.platform.name }
+        applyPlatformAccent(tab.platform)
         updatePrivacyShieldSubtitle(tab)
         updateNavButtons()
         updateFavouriteButtonState()
@@ -2012,6 +2034,15 @@ class MainActivity : AppCompatActivity() {
         sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
         // Appearance
+        sheetBinding.switchDynamicColor.isEnabled = DynamicColors.isDynamicColorAvailable()
+        sheetBinding.switchDynamicColor.isChecked =
+            platformManager.isDynamicColorEnabled() && DynamicColors.isDynamicColorAvailable()
+        sheetBinding.switchDynamicColor.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setDynamicColorEnabled(isChecked)
+            sheetDialog.dismiss()
+            recreate()
+        }
+
         sheetBinding.switchWebDarkMode.isChecked = platformManager.isWebDarkModeEnabled()
         sheetBinding.switchWebDarkMode.setOnCheckedChangeListener { _, isChecked ->
             platformManager.setWebDarkModeEnabled(isChecked)

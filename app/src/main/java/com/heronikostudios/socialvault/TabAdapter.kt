@@ -69,7 +69,12 @@ class TabAdapter(
 
             val isActive = tab.id == activeTabId
             if (isActive) {
-                binding.cardTab.strokeColor = COLOR_ACTIVE_TAB
+                val activeColor = try {
+                    android.graphics.Color.parseColor(tab.platform.accentColor)
+                } catch (e: Exception) {
+                    COLOR_ACTIVE_TAB
+                }
+                binding.cardTab.strokeColor = activeColor
                 binding.cardTab.strokeWidth = 3
             } else {
                 binding.cardTab.strokeColor = COLOR_INACTIVE_TAB

@@ -32,6 +32,7 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedConfirmExternalLinks: Boolean = true
     @Volatile private var cachedExternalBrowserMode: String = "ask"
     @Volatile private var cachedBackgroundAudio: Boolean = false
+    @Volatile private var cachedDynamicColor: Boolean = true
     @Volatile private var cachedTextZoom: Int = 100
     @Volatile private var cachedAutoDismissCookieBanners: Boolean = true
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
@@ -55,6 +56,7 @@ class PlatformManager(private val context: Context) {
         cachedConfirmExternalLinks = prefs.getBoolean(KEY_CONFIRM_EXTERNAL_LINKS, true)
         cachedExternalBrowserMode = prefs.getString(KEY_EXTERNAL_BROWSER_MODE, "ask") ?: "ask"
         cachedBackgroundAudio = prefs.getBoolean(KEY_BACKGROUND_AUDIO, false)
+        cachedDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         cachedTextZoom = prefs.getInt(KEY_TEXT_ZOOM, 100).coerceIn(50, 200)
         cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, true)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
@@ -82,6 +84,7 @@ class PlatformManager(private val context: Context) {
         private const val KEY_CONFIRM_EXTERNAL_LINKS = "pref_confirm_external_links"
         private const val KEY_EXTERNAL_BROWSER_MODE = "pref_external_browser_mode"
         private const val KEY_BACKGROUND_AUDIO = "pref_background_audio"
+        private const val KEY_DYNAMIC_COLOR = "pref_dynamic_color"
         private const val KEY_TEXT_ZOOM = "pref_text_zoom"
         private const val KEY_AUTO_DISMISS_COOKIE_BANNERS = "pref_auto_dismiss_cookie_banners"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
@@ -596,6 +599,13 @@ class PlatformManager(private val context: Context) {
     fun setBackgroundAudioEnabled(enabled: Boolean) {
         cachedBackgroundAudio = enabled
         prefs.edit { putBoolean(KEY_BACKGROUND_AUDIO, enabled) }
+    }
+
+    fun isDynamicColorEnabled(): Boolean = cachedDynamicColor
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        cachedDynamicColor = enabled
+        prefs.edit { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
     }
 
     fun getTextZoom(): Int = cachedTextZoom
