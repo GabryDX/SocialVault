@@ -63,6 +63,7 @@ SocialVault adheres to the **Principle of Least Privilege** and defensive engine
 10. **SAF Backup Input Hardening:** Private bookmark backups imported via SAF are bounded by a 5MB size guard to prevent OOM DoS and enforce strict HTTP/HTTPS scheme validation to prevent Stored XSS or Local File Inclusion.
 11. **External Link Confirmation & Browser Disambiguation:** External link navigation outside platform boundaries prompts user confirmation, allowing selection between Standard Browser, Incognito / Private Browser (with multi-engine private browsing flags or privacy browser handoff), or an in-app Ephemeral Burner Tab, preventing inadvertent browser handoff or cross-app tracking.
 12. **No Cloud Synchronization & Backup:** Android Auto-Backup (`android:allowBackup="false"`) and ADB extraction (`android:fullBackupContent="false"`) are explicitly disabled in the manifest.
+13. **Local Distraction-Free Reader & Zero-Dependency QR Sharing:** Distraction-Free Reader Mode extracts text and article structures directly from active DOMs without transmitting page content to remote cloud proxies, stripping ads and tracking scripts. Link sharing QR codes are generated purely locally on-device using custom ISO 18004 algorithms without third-party web APIs or tracking services.
 
 ---
 

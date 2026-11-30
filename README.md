@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20GPL%203.0-blue.svg)](LICENSE)
 [![FOSS Audit](https://img.shields.io/badge/FOSS%20Audit-100%25%20Compliant-brightgreen.svg)](docs/FOSS_AUDIT.md)
-[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(99%2F99%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
+[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(103%2F103%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
 [![API](https://img.shields.io/badge/API-24%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=24)
 
 An open-source, privacy-first multi-platform vault and sandboxed web wrapper for Android — isolating social media, e-commerce marketplaces, and custom web apps.
@@ -54,7 +54,17 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Media Downloader**: Configurable Cobalt API instance URL (defaulting to `https://cobalt.tools`) with quick Reset Default and validation.
 - **About SocialVault**: App version, license, and sandboxed architecture details.
 
-### 🎨 Enhanced User Experience (UX)
+### 🎨 Enhanced User Experience (UX) & Content Comfort
+- **Distraction-Free Reader Mode**: Dedicated reader mode accessible from the 3-dot menu. Strips ads, navigation, banners, styles, and comments, presenting clean article typography with selectable themes (Light, Warm Sepia, and Dark), real-time font size adjustments (`A-` / `A+`), and clean link sharing.
+- **Text Zoom & Web Font Scaling**: Granular text zoom slider (50% to 200%) in Settings for comfortable readability across mobile and desktop sites.
+- **Auto-Dismiss Cookie Banners**: Automatically blocks and hides invasive cookie consent popups and dark-pattern overlays (OneTrust, Quantcast, TrustArc, Didomi, Cookiebot, etc.) without granting consent.
+- **Background Audio Playback**: Dedicated media setting to keep podcasts, background audio, and video streams playing seamlessly when locking your screen or switching between applications.
+- **Pull-to-Refresh & Haptic Polish**: Integrated pull-to-refresh with subtle, tactile haptic feedback (`HapticFeedbackConstants.CONFIRM`) and platform-themed accent spinners.
+- **Bottom Bar Swipe Tab Switching**: Natural horizontal swipe gestures across the bottom navigation bar to effortlessly switch between adjacent tabs with haptic feedback.
+- **Material You Dynamic Theming**: Adaptive color theming on Android 12+ (API 31+) via `DynamicColors`, harmonizing app surfaces with your system wallpaper palette.
+- **Platform Accent Color Coding**: Per-platform brand accent colors dynamically tint progress bars, pull-to-refresh spinners, and tab switcher borders.
+- **Launcher Dynamic Shortcuts**: Quick-access app shortcuts on your Android home screen launcher to open an ephemeral Burner Tab or jump straight into your top vault platforms.
+- **Clean Link QR Code Sharing**: Self-contained, zero-dependency QR code generator that produces high-contrast QR codes of polished URLs for instant, private cross-device camera scanning.
 - **Web Dark Mode**: Algorithmic darkening for modern Android (API 33+) via `WebViewFeature.ALGORITHMIC_DARKENING` and Force Dark fallback, providing eye comfort across all websites.
 - **Pinch-to-Zoom Controls**: Smooth, native multi-touch zoom enabled across all web containers (`builtInZoomControls = true`) with clean UI display controls.
 - **Desktop Site Mode**: Per-tab desktop user agent toggle available in the top menu, alongside a global default setting for users who prefer full desktop layouts.
@@ -132,7 +142,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 ./gradlew assembleRelease
 # Output: app/build/outputs/apk/release/SocialVault-v1.0.apk
 
-# Run unit tests (99 tests across 12 suites) and lint:
+# Run unit tests (103 tests across 13 suites) and lint:
 ./gradlew check lint
 ```
 

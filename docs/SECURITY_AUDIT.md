@@ -5,7 +5,7 @@
 **Repository:** `https://github.com/GabryDX/SocialVault`  
 **Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 99/99 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 103/103 Unit Tests Passing)**  
 
 ---
 
@@ -310,7 +310,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (99 Tests / 12 Suites)
+### Complete Test Suite Execution Output (103 Tests / 13 Suites)
 
 ```
 <testsuite name="com.heronikostudios.socialvault.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
@@ -384,7 +384,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="getCandidateDomains_resolvesTikTokDomainsAndShortLinks"/>
   <testcase name="burnerProfile_generatesAndRecognizesPrefix"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="9" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="10" skipped="0" failures="0" errors="0">
   <testcase name="domainAllowed_matchesExactAndSubdomain"/>
   <testcase name="normalizeUrl_addsHttpsWhenMissingAndTrims"/>
   <testcase name="findMatchingPlatform_matchesSocialAndShoppingPresets"/>
@@ -394,6 +394,12 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
   <testcase name="cobaltInstance_defaultConstantIsValidUrl"/>
   <testcase name="presetCatalog_containsSocialMediaAndShoppingCategories"/>
   <testcase name="customPlatform_allowedDomainsDerivedFromUrl"/>
+  <testcase name="presets_haveValidHexAccentColors"/>
+</testsuite>
+<testsuite name="com.heronikostudios.socialvault.QrCodeGeneratorTest" tests="3" skipped="0" failures="0" errors="0">
+  <testcase name="generateQrMatrix_shortUrl_producesSquareMatrixWithFinderPatterns"/>
+  <testcase name="generateQrMatrix_longUrl_expandsToLargerVersion"/>
+  <testcase name="generateQrMatrix_timingPatterns_alternateModules"/>
 </testsuite>
 <testsuite name="com.heronikostudios.socialvault.TrackerBlockerTest" tests="9" skipped="0" failures="0" errors="0">
   <testcase name="isTracker_blocksMetaPixelOnNonMetaPlatforms"/>
@@ -443,7 +449,7 @@ JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSD
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **99/99 Tests Passing (100%)**
+- **Unit Test Coverage:** **103/103 Tests Passing (100%)**
 
 ---
 
