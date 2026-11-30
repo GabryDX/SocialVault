@@ -82,6 +82,7 @@ import com.heronikostudios.socialvault.databinding.LayoutDownloadImagesSheetBind
 import com.heronikostudios.socialvault.databinding.LayoutStoryDownloadSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutExternalLinkSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutFavouritesSheetBinding
+import com.heronikostudios.socialvault.databinding.LayoutQrCodeSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutReaderSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutSettingsSheetBinding
 import androidx.core.content.ContextCompat
@@ -290,6 +291,8 @@ class MainActivity : AppCompatActivity() {
 
         setupFullScreenControls()
         setupFindInPage()
+
+        AppShortcutHelper.updateDynamicShortcuts(this, platformManager.getAllPlatforms())
 
         showDashboard()
         handleIncomingIntent(intent)
@@ -578,6 +581,7 @@ class MainActivity : AppCompatActivity() {
             val isTabOpen = (tabManager.activeTab != null)
             popup.menu.findItem(R.id.menu_share_link)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_copy_link)?.isVisible = isTabOpen
+            popup.menu.findItem(R.id.menu_qr_code)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_open_in_browser)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_strip_metadata)?.isChecked =
                 platformManager.isStripMetadataEnabled()
@@ -613,6 +617,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     R.id.menu_copy_link -> {
                         shareCurrentLink(copyOnly = true)
+                        true
+                    }
+                    R.id.menu_qr_code -> {
+                        showQrCodeSheet()
                         true
                     }
                     R.id.menu_open_in_browser -> {
@@ -1798,6 +1806,50 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, getString(R.string.toast_burner_tab_opened, genericPlatform.name), Toast.LENGTH_SHORT).show()
     }
 
+    private fun showQrCodeSheet() {
+        val activeUrl = tabManager.activeTab?.webView?.url ?: tabManager.activeTab?.currentUrl ?: return
+        val polishedUrl = if (platformManager.isPolishUrlsEnabled()) {
+            UrlPolisher.polishUrl(activeUrl).polishedUrl
+        } else {
+            activeUrl
+        }
+
+        val qrBitmap = try {
+            QrCodeGenerator.generateQrBitmap(polishedUrl, sizePx = 600)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Failed to generate QR code", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetBinding = LayoutQrCodeSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+
+        sheetBinding.ivQrCodeImage.setImageBitmap(qrBitmap)
+        sheetBinding.tvQrUrlPreview.text = polishedUrl
+
+        sheetBinding.btnCopyQrUrl.setOnClickListener {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = ClipData.newPlainText("Clean Link", polishedUrl)
+            clipboard?.setPrimaryClip(clip)
+            Toast.makeText(this, getString(R.string.toast_clean_link_copied), Toast.LENGTH_SHORT).show()
+        }
+
+        sheetBinding.btnShareQrUrl.setOnClickListener {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, polishedUrl)
+            }
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.share_link_chooser_title)))
+        }
+
+        sheetBinding.btnCloseQrSheet.setOnClickListener {
+            sheetDialog.dismiss()
+        }
+
+        sheetDialog.show()
+    }
+
     private fun showReaderMode() {
         val webView = tabManager.activeTab?.webView ?: return
         val currentUrl = webView.url ?: tabManager.activeTab?.currentUrl ?: return
@@ -2862,6 +2914,19 @@ class MainActivity : AppCompatActivity() {
                             Toast.makeText(this, "No valid link found in shared text", Toast.LENGTH_SHORT).show()
                         }
                         incomingIntent.removeExtra(Intent.EXTRA_TEXT)
+                    }
+                }
+            }
+            AppShortcutHelper.ACTION_SHORTCUT_BURNER -> {
+                showAddPlatformDialog()
+            }
+            AppShortcutHelper.ACTION_SHORTCUT_PLATFORM -> {
+                val platformId = incomingIntent.getStringExtra(AppShortcutHelper.EXTRA_SHORTCUT_PLATFORM_ID)
+                if (!platformId.isNullOrBlank()) {
+                    val target = platformManager.getAllPlatforms().find { it.id == platformId }
+                        ?: PlatformManager.PRESET_PLATFORMS.find { it.id == platformId }
+                    if (target != null) {
+                        openPlatformInNewTab(target)
                     }
                 }
             }
@@ -4034,6 +4099,7 @@ class MainActivity : AppCompatActivity() {
         if (platformManager.isBiometricLockEnabled() && isVaultLocked) {
             checkVaultLock()
         }
+        AppShortcutHelper.updateDynamicShortcuts(this, platformManager.getAllPlatforms())
         tabManager.activeTab?.webView?.onResume()
         CookieManager.getInstance().flush()
     }

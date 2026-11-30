@@ -19,6 +19,12 @@
         android:visible="false"
         app:showAsAction="never" />
     <item
+        android:id="@+id/menu_qr_code"
+        android:icon="@drawable/ic_qr_code"
+        android:title="Share via QR Code"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_open_in_browser"
         android:icon="@drawable/ic_open_in_browser"
         android:title="@string/action_open_in_browser"
