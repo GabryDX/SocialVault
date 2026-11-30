@@ -32,6 +32,8 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedConfirmExternalLinks: Boolean = true
     @Volatile private var cachedExternalBrowserMode: String = "ask"
     @Volatile private var cachedBackgroundAudio: Boolean = false
+    @Volatile private var cachedTextZoom: Int = 100
+    @Volatile private var cachedAutoDismissCookieBanners: Boolean = true
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
@@ -53,6 +55,8 @@ class PlatformManager(private val context: Context) {
         cachedConfirmExternalLinks = prefs.getBoolean(KEY_CONFIRM_EXTERNAL_LINKS, true)
         cachedExternalBrowserMode = prefs.getString(KEY_EXTERNAL_BROWSER_MODE, "ask") ?: "ask"
         cachedBackgroundAudio = prefs.getBoolean(KEY_BACKGROUND_AUDIO, false)
+        cachedTextZoom = prefs.getInt(KEY_TEXT_ZOOM, 100).coerceIn(50, 200)
+        cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, true)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
         TrackerBlocker.setCustomTrackerDomains(cachedCustomTrackers)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
@@ -78,6 +82,8 @@ class PlatformManager(private val context: Context) {
         private const val KEY_CONFIRM_EXTERNAL_LINKS = "pref_confirm_external_links"
         private const val KEY_EXTERNAL_BROWSER_MODE = "pref_external_browser_mode"
         private const val KEY_BACKGROUND_AUDIO = "pref_background_audio"
+        private const val KEY_TEXT_ZOOM = "pref_text_zoom"
+        private const val KEY_AUTO_DISMISS_COOKIE_BANNERS = "pref_auto_dismiss_cookie_banners"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
@@ -590,6 +596,21 @@ class PlatformManager(private val context: Context) {
     fun setBackgroundAudioEnabled(enabled: Boolean) {
         cachedBackgroundAudio = enabled
         prefs.edit { putBoolean(KEY_BACKGROUND_AUDIO, enabled) }
+    }
+
+    fun getTextZoom(): Int = cachedTextZoom
+
+    fun setTextZoom(zoom: Int) {
+        val clamped = zoom.coerceIn(50, 200)
+        cachedTextZoom = clamped
+        prefs.edit { putInt(KEY_TEXT_ZOOM, clamped) }
+    }
+
+    fun isAutoDismissCookieBannersEnabled(): Boolean = cachedAutoDismissCookieBanners
+
+    fun setAutoDismissCookieBannersEnabled(enabled: Boolean) {
+        cachedAutoDismissCookieBanners = enabled
+        prefs.edit { putBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, enabled) }
     }
 
     fun getCustomTrackers(): Set<String> = cachedCustomTrackers

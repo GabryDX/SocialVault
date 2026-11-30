@@ -145,4 +145,11 @@ class PlatformTest {
         assertEquals(PlatformCategory.CUSTOM, PlatformCategory.fromName(null))
         assertNotNull(PlatformCategory.SHOPPING.displayName)
     }
+
+    @Test
+    fun presets_haveValidHexAccentColors() {
+        val presets = PlatformManager.PRESET_PLATFORMS
+        val colors = presets.map { it.accentColor }
+        assertTrue(colors.all { it.startsWith("#") && it.length == 7 })
+    }
 }

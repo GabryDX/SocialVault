@@ -176,4 +176,12 @@
     <string name="label_ask_external_links">Confirm External Links</string>
     <string name="desc_ask_external_links">Ask to choose between standard browser, incognito, or burner tab</string>
     <string name="toast_no_browser_found">No browser found to open link</string>
+    <string name="action_reader_mode">Reader Mode</string>
+    <string name="title_reader_mode">Reader Mode</string>
+    <string name="toast_no_reader_content">No readable article content found on this page</string>
+    <string name="action_text_zoom">Text Zoom</string>
+    <string name="label_text_zoom">Page Text Zoom</string>
+    <string name="desc_text_zoom">Adjust text scaling on loaded webpages (%d%%)</string>
+    <string name="label_dismiss_cookie_banners">Auto-Dismiss Cookie Banners</string>
+    <string name="desc_dismiss_cookie_banners">Automatically block and hide cookie consent popups</string>
 </resources>

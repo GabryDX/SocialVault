@@ -80,7 +80,10 @@ import com.heronikostudios.socialvault.databinding.LayoutDownloadImagesSheetBind
 import com.heronikostudios.socialvault.databinding.LayoutStoryDownloadSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutExternalLinkSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutFavouritesSheetBinding
+import com.heronikostudios.socialvault.databinding.LayoutReaderSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutSettingsSheetBinding
+import androidx.core.content.ContextCompat
+import androidx.core.text.HtmlCompat
 import com.heronikostudios.socialvault.databinding.LayoutTabSwitcherSheetBinding
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -96,6 +99,10 @@ class MainActivity : AppCompatActivity() {
             """(function(){try{if(!window.__gpc_injected){window.__gpc_injected=true;Object.defineProperty(navigator,'globalPrivacyControl',{value:true,writable:false,configurable:false});Object.defineProperty(navigator,'doNotTrack',{value:'1',writable:false,configurable:false});}if(!document.getElementById('__sv_safe_area_fix')){const s=document.createElement('style');s.id='__sv_safe_area_fix';s.textContent=':root { --safe-area-inset-bottom: 0px !important; --sab: 0px !important; }';(document.head||document.documentElement).appendChild(s);}if(window.visualViewport&&!window.__sv_viewport_bound){window.__sv_viewport_bound=true;window.visualViewport.addEventListener('resize',function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){if(a.scrollIntoViewIfNeeded){a.scrollIntoViewIfNeeded();}else{a.scrollIntoView({block:'nearest'});}}});}}catch(e){}})();"""
         private const val DETECT_VIDEO_ORIENTATION_SCRIPT =
             """(function(){try{var v=document.fullscreenElement||document.webkitFullscreenElement;if(!v||v.tagName!=='VIDEO'){var videos=document.getElementsByTagName('video');for(var i=0;i<videos.length;i++){if(!videos[i].paused&&videos[i].videoWidth>0&&videos[i].videoHeight>0){v=videos[i];break;}}if(!v&&videos.length>0&&videos[0].videoWidth>0&&videos[0].videoHeight>0){v=videos[0];}}if(v&&v.videoWidth>0&&v.videoHeight>0){return (v.videoWidth>=v.videoHeight)?'landscape':'portrait';}}catch(e){}return '';})();"""
+        private const val COOKIE_BANNER_DISMISS_SCRIPT =
+            """(function(){try{if(!document.getElementById('__sv_cookie_dismiss_style')){const s=document.createElement('style');s.id='__sv_cookie_dismiss_style';s.textContent='#onetrust-banner-sdk,#onetrust-consent-sdk,.onetrust-pc-dark-filter,.qc-cmp2-container,#qc-cmp2-container,#truste-consent-track,.truste_overlay,.truste_box_overlay,#didomi-host,#CybotCookiebotDialog,#CybotCookiebotDialogBody,#usercentrics-root,.cmpbox,#cmpbox,div[id*="cookie-banner" i],div[id*="cookiebanner" i],div[id*="cookie-consent" i],div[class*="cookie-banner" i],div[class*="cookie-consent" i],div[class*="consent-banner" i]{display:none !important;opacity:0 !important;pointer-events:none !important;visibility:hidden !important;}html,body{overflow:auto !important;position:static !important;}';(document.head||document.documentElement).appendChild(s);}}catch(e){}})();"""
+        private const val EXTRACT_READER_SCRIPT =
+            """(function(){try{var title='';var h1=document.querySelector('h1');if(h1&&h1.innerText&&h1.innerText.trim().length>0){title=h1.innerText.trim();}else{title=document.title||'';}var byline='';var authorMeta=document.querySelector('meta[name="author"]')||document.querySelector('meta[property="article:author"]')||document.querySelector('meta[name="twitter:creator"]');if(authorMeta&&authorMeta.content){byline=authorMeta.content.trim();}else{var authorEl=document.querySelector('[rel="author"],.byline,.author,.entry-author,.post-author');if(authorEl&&authorEl.innerText){byline=authorEl.innerText.trim();}}var candidates=['article','[role="main"]','.post-content','.article-body','.entry-content','main','#content'];var articleEl=null;for(var i=0;i<candidates.length;i++){var el=document.querySelector(candidates[i]);if(el&&el.innerText&&el.innerText.trim().length>150){articleEl=el;break;}}if(!articleEl){articleEl=document.body;}if(!articleEl){return JSON.stringify({error:'no_content'});}var clone=articleEl.cloneNode(true);var unwanted=clone.querySelectorAll('script,style,iframe,nav,header,footer,noscript,svg,form,[role="navigation"],[role="banner"],[role="complementary"],.ads,.ad,.advertisement,.cookie-banner,#cookie-banner,.share-buttons,.comments');for(var k=0;k<unwanted.length;k++){if(unwanted[k].parentNode){unwanted[k].parentNode.removeChild(unwanted[k]);}}var blocks=clone.querySelectorAll('p,h1,h2,h3,h4,blockquote,li');var content=[];for(var j=0;j<blocks.length;j++){var t=blocks[j].innerText.trim();if(t.length>0){var tag=blocks[j].tagName.toLowerCase();if(tag.indexOf('h')===0){content.push('<h3>'+t+'</h3>');}else if(tag==='blockquote'){content.push('<blockquote>'+t+'</blockquote>');}else if(tag==='li'){content.push('• '+t+'<br/>');}else{content.push('<p>'+t+'</p>');}}}if(content.length===0&&clone.innerText.trim().length>50){var lines=clone.innerText.trim().split('\n');for(var m=0;m<lines.length;m++){var line=lines[m].trim();if(line.length>0){content.push('<p>'+line+'</p>');}}}return JSON.stringify({title:title,byline:byline,site:window.location.hostname,html:content.join('')});}catch(e){return JSON.stringify({error:e.toString()});}})();"""
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -588,6 +595,7 @@ class MainActivity : AppCompatActivity() {
             popup.menu.findItem(R.id.menu_download_images)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_download_video)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_find_in_page)?.isVisible = isTabOpen
+            popup.menu.findItem(R.id.menu_reader_mode)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_desktop_site)?.apply {
                 isVisible = isTabOpen
                 isChecked = tabManager.activeTab?.isDesktopMode ?: false
@@ -677,6 +685,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     R.id.menu_find_in_page -> {
                         showFindInPage()
+                        true
+                    }
+                    R.id.menu_reader_mode -> {
+                        showReaderMode()
                         true
                     }
                     R.id.menu_desktop_site -> {
@@ -1012,6 +1024,7 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
+            textZoom = platformManager.getTextZoom()
         }
 
         applyWebDarkMode(webView.settings)
@@ -1377,6 +1390,9 @@ class MainActivity : AppCompatActivity() {
 
             private fun injectPrivacyControls(view: WebView?) {
                 view?.evaluateJavascript(PRIVACY_INJECTION_SCRIPT, null)
+                if (platformManager.isAutoDismissCookieBannersEnabled()) {
+                    view?.evaluateJavascript(COOKIE_BANNER_DISMISS_SCRIPT, null)
+                }
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -1760,6 +1776,176 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, getString(R.string.toast_burner_tab_opened, genericPlatform.name), Toast.LENGTH_SHORT).show()
     }
 
+    private fun showReaderMode() {
+        val webView = tabManager.activeTab?.webView ?: return
+        val currentUrl = webView.url ?: tabManager.activeTab?.currentUrl ?: return
+
+        webView.evaluateJavascript(EXTRACT_READER_SCRIPT) { rawResult ->
+            if (isFinishing || isDestroyed) return@evaluateJavascript
+            if (rawResult.isNullOrBlank() || rawResult == "null") {
+                Toast.makeText(this, R.string.toast_no_reader_content, Toast.LENGTH_SHORT).show()
+                return@evaluateJavascript
+            }
+
+            val jsonStr = try {
+                org.json.JSONTokener(rawResult).nextValue() as? String ?: rawResult
+            } catch (e: Exception) {
+                rawResult
+            }
+
+            val jsonObj = try {
+                org.json.JSONObject(jsonStr)
+            } catch (e: Exception) {
+                null
+            }
+
+            val contentHtml = jsonObj?.optString("html").orEmpty().trim()
+            if (jsonObj == null || jsonObj.has("error") || contentHtml.length < 30) {
+                Toast.makeText(this, R.string.toast_no_reader_content, Toast.LENGTH_SHORT).show()
+                return@evaluateJavascript
+            }
+
+            val title = jsonObj.optString("title").takeIf { it.isNotBlank() }
+                ?: (tabManager.activeTab?.platform?.name ?: "Article")
+            val byline = jsonObj.optString("byline").trim()
+            val site = jsonObj.optString("site").takeIf { it.isNotBlank() }
+                ?: (tabManager.activeTab?.platform?.host ?: Uri.parse(currentUrl).host.orEmpty())
+
+            showReaderSheet(title, byline, site, contentHtml, currentUrl)
+        }
+    }
+
+    private fun showReaderSheet(
+        title: String,
+        byline: String,
+        site: String,
+        contentHtml: String,
+        originalUrl: String
+    ) {
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetBinding = LayoutReaderSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+
+        sheetDialog.findViewById<FrameLayout>(
+            com.google.android.material.R.id.design_bottom_sheet
+        )?.let { sheet ->
+            sheet.layoutParams = sheet.layoutParams.apply {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        }
+        sheetDialog.behavior.skipCollapsed = true
+        sheetDialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        sheetBinding.tvReaderTitle.text = title
+        sheetBinding.tvReaderSite.text = site
+        if (byline.isNotBlank()) {
+            sheetBinding.tvReaderByline.text = byline
+            sheetBinding.tvReaderByline.visibility = View.VISIBLE
+        } else {
+            sheetBinding.tvReaderByline.visibility = View.GONE
+        }
+
+        sheetBinding.tvReaderContent.text = HtmlCompat.fromHtml(
+            contentHtml,
+            HtmlCompat.FROM_HTML_MODE_COMPACT
+        )
+
+        var currentFontSize = 16f
+        sheetBinding.btnReaderFontDown.setOnClickListener {
+            if (currentFontSize > 12f) {
+                currentFontSize -= 2f
+                sheetBinding.tvReaderContent.textSize = currentFontSize
+            }
+        }
+        sheetBinding.btnReaderFontUp.setOnClickListener {
+            if (currentFontSize < 28f) {
+                currentFontSize += 2f
+                sheetBinding.tvReaderContent.textSize = currentFontSize
+            }
+        }
+
+        fun applyReaderTheme(theme: String) {
+            when (theme) {
+                "light" -> {
+                    sheetBinding.readerRootLayout.setBackgroundColor(Color.parseColor("#FFFFFF"))
+                    sheetBinding.readerScrollView.setBackgroundColor(Color.parseColor("#FFFFFF"))
+                    sheetBinding.tvReaderTitle.setTextColor(Color.parseColor("#1A202C"))
+                    sheetBinding.tvReaderHeaderTitle.setTextColor(Color.parseColor("#1A202C"))
+                    sheetBinding.tvReaderContent.setTextColor(Color.parseColor("#2D3748"))
+                    sheetBinding.tvReaderByline.setTextColor(Color.parseColor("#718096"))
+                    sheetBinding.readerTopDivider.setBackgroundColor(Color.parseColor("#E2E8F0"))
+                    sheetBinding.readerContentDivider.setBackgroundColor(Color.parseColor("#E2E8F0"))
+                    sheetBinding.btnReaderClose.setColorFilter(Color.parseColor("#1A202C"))
+                }
+                "sepia" -> {
+                    sheetBinding.readerRootLayout.setBackgroundColor(Color.parseColor("#FBF0D9"))
+                    sheetBinding.readerScrollView.setBackgroundColor(Color.parseColor("#FBF0D9"))
+                    sheetBinding.tvReaderTitle.setTextColor(Color.parseColor("#433422"))
+                    sheetBinding.tvReaderHeaderTitle.setTextColor(Color.parseColor("#433422"))
+                    sheetBinding.tvReaderContent.setTextColor(Color.parseColor("#5F4B32"))
+                    sheetBinding.tvReaderByline.setTextColor(Color.parseColor("#796855"))
+                    sheetBinding.readerTopDivider.setBackgroundColor(Color.parseColor("#D5C3A5"))
+                    sheetBinding.readerContentDivider.setBackgroundColor(Color.parseColor("#D5C3A5"))
+                    sheetBinding.btnReaderClose.setColorFilter(Color.parseColor("#433422"))
+                }
+                "dark" -> {
+                    val surfaceColor = ContextCompat.getColor(this, R.color.surface)
+                    val onSurfaceColor = ContextCompat.getColor(this, R.color.on_surface)
+                    val surfaceVariantColor = ContextCompat.getColor(this, R.color.surface_variant)
+                    sheetBinding.readerRootLayout.setBackgroundColor(surfaceColor)
+                    sheetBinding.readerScrollView.setBackgroundColor(surfaceColor)
+                    sheetBinding.tvReaderTitle.setTextColor(onSurfaceColor)
+                    sheetBinding.tvReaderHeaderTitle.setTextColor(onSurfaceColor)
+                    sheetBinding.tvReaderContent.setTextColor(onSurfaceColor)
+                    sheetBinding.tvReaderByline.setTextColor(Color.parseColor("#94A3B8"))
+                    sheetBinding.readerTopDivider.setBackgroundColor(surfaceVariantColor)
+                    sheetBinding.readerContentDivider.setBackgroundColor(surfaceVariantColor)
+                    sheetBinding.btnReaderClose.setColorFilter(onSurfaceColor)
+                }
+            }
+        }
+
+        sheetBinding.toggleReaderTheme.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                when (checkedId) {
+                    R.id.btnThemeLight -> applyReaderTheme("light")
+                    R.id.btnThemeSepia -> applyReaderTheme("sepia")
+                    R.id.btnThemeDark -> applyReaderTheme("dark")
+                }
+            }
+        }
+
+        sheetBinding.btnReaderCopy.setOnClickListener {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = ClipData.newPlainText(
+                "Article Text",
+                "$title\n\n$originalUrl\n\n${sheetBinding.tvReaderContent.text}"
+            )
+            clipboard?.setPrimaryClip(clip)
+            Toast.makeText(this, "Article copied to clipboard", Toast.LENGTH_SHORT).show()
+        }
+
+        sheetBinding.btnReaderShare.setOnClickListener {
+            val polishedUrl = if (platformManager.isPolishUrlsEnabled()) {
+                UrlPolisher.polishUrl(originalUrl).polishedUrl
+            } else {
+                originalUrl
+            }
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, "$title\n$polishedUrl")
+            }
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.share_link_chooser_title)))
+        }
+
+        sheetBinding.btnReaderClose.setOnClickListener {
+            sheetDialog.dismiss()
+        }
+
+        sheetDialog.show()
+    }
+
     private fun showTabSwitcherDialog() {
         val dialog = BottomSheetDialog(this)
         val sheetBinding = LayoutTabSwitcherSheetBinding.inflate(layoutInflater)
@@ -1847,6 +2033,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Text Zoom
+        val currentZoom = platformManager.getTextZoom()
+        sheetBinding.sliderTextZoom.value = currentZoom.toFloat()
+        sheetBinding.tvTextZoomValue.text = "${currentZoom}%"
+        sheetBinding.sliderTextZoom.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                val newZoom = value.toInt()
+                platformManager.setTextZoom(newZoom)
+                sheetBinding.tvTextZoomValue.text = "${newZoom}%"
+                for (tab in tabManager.tabs) {
+                    tab.webView.settings.textZoom = newZoom
+                }
+            }
+        }
+
         // Privacy & Security
         sheetBinding.switchBlockTrackers.isChecked = platformManager.isBlockTrackersEnabled()
         sheetBinding.switchBlockTrackers.setOnCheckedChangeListener { _, isChecked ->
@@ -1875,6 +2076,16 @@ class MainActivity : AppCompatActivity() {
             for (tab in tabManager.tabs) {
                 val cm = PlatformStorageManager.getCookieManagerForPlatform(tab.platform)
                 cm.setAcceptThirdPartyCookies(tab.webView, isChecked)
+            }
+        }
+
+        sheetBinding.switchDismissCookieBanners.isChecked = platformManager.isAutoDismissCookieBannersEnabled()
+        sheetBinding.switchDismissCookieBanners.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setAutoDismissCookieBannersEnabled(isChecked)
+            if (isChecked) {
+                for (tab in tabManager.tabs) {
+                    tab.webView.evaluateJavascript(COOKIE_BANNER_DISMISS_SCRIPT, null)
+                }
             }
         }
 
@@ -3068,6 +3279,7 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
+            textZoom = platformManager.getTextZoom()
         }
 
         applyWebDarkMode(webView.settings)

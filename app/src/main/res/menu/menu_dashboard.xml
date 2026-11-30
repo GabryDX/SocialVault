@@ -36,6 +36,12 @@
         android:title="@string/action_view_favourites"
         app:showAsAction="never" />
     <item
+        android:id="@+id/menu_reader_mode"
+        android:icon="@drawable/ic_article"
+        android:title="@string/action_reader_mode"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_find_in_page"
         android:icon="@drawable/ic_search"
         android:title="@string/action_find_in_page"
