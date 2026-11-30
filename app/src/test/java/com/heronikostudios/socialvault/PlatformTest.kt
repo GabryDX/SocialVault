@@ -59,6 +59,7 @@ class PlatformTest {
         assertEquals(PlatformCategory.SHOPPING, presets.first { it.id == "asos" }.category)
         assertEquals(PlatformCategory.MEDIA, presets.first { it.id == "youtube" }.category)
         assertEquals(PlatformCategory.SOCIAL, presets.first { it.id == "instagram" }.category)
+        assertTrue(presets.first { it.id == "aliexpress" }.allowedDomains.contains("alipay.com"))
     }
 
     @Test

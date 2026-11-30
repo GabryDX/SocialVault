@@ -99,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
         private const val PRIVACY_INJECTION_SCRIPT =
-            """(function(){try{if(!window.__gpc_injected){window.__gpc_injected=true;Object.defineProperty(navigator,'globalPrivacyControl',{value:true,writable:false,configurable:false});Object.defineProperty(navigator,'doNotTrack',{value:'1',writable:false,configurable:false});}if(!document.getElementById('__sv_safe_area_fix')){const s=document.createElement('style');s.id='__sv_safe_area_fix';s.textContent=':root { --safe-area-inset-bottom: 0px !important; --sab: 0px !important; }';(document.head||document.documentElement).appendChild(s);}if(window.visualViewport&&!window.__sv_viewport_bound){window.__sv_viewport_bound=true;window.visualViewport.addEventListener('resize',function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){if(a.scrollIntoViewIfNeeded){a.scrollIntoViewIfNeeded();}else{a.scrollIntoView({block:'nearest'});}}});}}catch(e){}})();"""
+            """(function(){try{if(!window.__gpc_injected){window.__gpc_injected=true;Object.defineProperty(navigator,'globalPrivacyControl',{value:true,writable:false,configurable:false});Object.defineProperty(navigator,'doNotTrack',{value:'1',writable:false,configurable:false});}if(!window.__sv_sensors_blocked){window.__sv_sensors_blocked=true;try{window.DeviceOrientationEvent=undefined;window.DeviceMotionEvent=undefined;window.AbsoluteOrientationSensor=undefined;window.RelativeOrientationSensor=undefined;window.Accelerometer=undefined;window.Gyroscope=undefined;window.Magnetometer=undefined;window.AmbientLightSensor=undefined;}catch(e){}}if(!document.getElementById('__sv_safe_area_fix')){const s=document.createElement('style');s.id='__sv_safe_area_fix';s.textContent=':root { --safe-area-inset-bottom: 0px !important; --sab: 0px !important; }';(document.head||document.documentElement).appendChild(s);}if(window.visualViewport&&!window.__sv_viewport_bound){window.__sv_viewport_bound=true;window.visualViewport.addEventListener('resize',function(){var a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){if(a.scrollIntoViewIfNeeded){a.scrollIntoViewIfNeeded();}else{a.scrollIntoView({block:'nearest'});}}});}}catch(e){}})();"""
         private const val DETECT_VIDEO_ORIENTATION_SCRIPT =
             """(function(){try{var v=document.fullscreenElement||document.webkitFullscreenElement;if(!v||v.tagName!=='VIDEO'){var videos=document.getElementsByTagName('video');for(var i=0;i<videos.length;i++){if(!videos[i].paused&&videos[i].videoWidth>0&&videos[i].videoHeight>0){v=videos[i];break;}}if(!v&&videos.length>0&&videos[0].videoWidth>0&&videos[0].videoHeight>0){v=videos[0];}}if(v&&v.videoWidth>0&&v.videoHeight>0){return (v.videoWidth>=v.videoHeight)?'landscape':'portrait';}}catch(e){}return '';})();"""
         private const val COOKIE_BANNER_DISMISS_SCRIPT =
@@ -1350,7 +1350,18 @@ class MainActivity : AppCompatActivity() {
                     return false
                 }
 
-                // Safely dispatch external URLs to system handlers
+                // Check for embedded web URLs in custom deep link schemes (e.g. aliexpress://goto?url=... or intent://...)
+                val embeddedWebUrl = DeepLinkHelper.extractEmbeddedWebUrl(url)
+                if (embeddedWebUrl != null) {
+                    if (platform.isDomainAllowed(embeddedWebUrl)) {
+                        view.loadUrl(embeddedWebUrl)
+                    } else {
+                        handleExternalUrl(embeddedWebUrl)
+                    }
+                    return true
+                }
+
+                // Safely dispatch external URLs to system handlers or consume app schemes without ERR_UNKNOWN_URL_SCHEME
                 return try {
                     when (scheme) {
                         "http", "https" -> {
@@ -1363,18 +1374,45 @@ class MainActivity : AppCompatActivity() {
                                 component = null
                                 selector = null
                             }
-                            startActivity(parsedIntent)
+                            val fallbackUrl = parsedIntent.getStringExtra("browser_fallback_url")
+                            if (!fallbackUrl.isNullOrBlank() && (fallbackUrl.startsWith("http://", ignoreCase = true) || fallbackUrl.startsWith("https://", ignoreCase = true))) {
+                                if (platform.isDomainAllowed(fallbackUrl)) {
+                                    view.loadUrl(fallbackUrl)
+                                } else {
+                                    handleExternalUrl(fallbackUrl)
+                                }
+                            } else if (parsedIntent.resolveActivity(packageManager) != null) {
+                                startActivity(parsedIntent)
+                            }
                             true
                         }
-                        "mailto", "tel", "sms", "market" -> {
+                        "mailto", "tel", "sms" -> {
                             val intent = Intent(Intent.ACTION_VIEW, uri)
-                            startActivity(intent)
+                            if (intent.resolveActivity(packageManager) != null) {
+                                startActivity(intent)
+                            }
                             true
                         }
-                        else -> false
+                        "market" -> {
+                            // Suppress automated in-page redirects to app stores
+                            true
+                        }
+                        else -> {
+                            // Custom app schemes (e.g. aliexpress://, snssdk://, twitter://):
+                            // Attempt launching if registered external app exists, but ALWAYS return true
+                            // so the WebView never tries to load custom schemes over network and trigger net::ERR_UNKNOWN_URL_SCHEME
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                                    addCategory(Intent.CATEGORY_BROWSABLE)
+                                }
+                                if (intent.resolveActivity(packageManager) != null) {
+                                    startActivity(intent)
+                                }
+                            } catch (_: Exception) {}
+                            true
+                        }
                     }
                 } catch (_: Exception) {
-                    Toast.makeText(this@MainActivity, "Cannot open external link", Toast.LENGTH_SHORT).show()
                     true
                 }
             }

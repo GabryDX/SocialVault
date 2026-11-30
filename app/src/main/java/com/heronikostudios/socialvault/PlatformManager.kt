@@ -252,7 +252,7 @@ class PlatformManager(private val context: Context) {
                 accentColor = "#FF4747",
                 allowedDomains = listOf(
                     "aliexpress.com", "aliexpress.us", "aliexpress.ru",
-                    "alicdn.com", "a.aliexpress.com", "s.click.aliexpress.com"
+                    "alicdn.com", "a.aliexpress.com", "s.click.aliexpress.com", "alipay.com"
                 ),
                 category = PlatformCategory.SHOPPING
             ),
