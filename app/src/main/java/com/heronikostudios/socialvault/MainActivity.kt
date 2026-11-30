@@ -18,6 +18,7 @@ import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.TextWatcher
 import android.text.style.RelativeSizeSpan
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -271,6 +272,7 @@ class MainActivity : AppCompatActivity() {
         setupInsets()
         setupDashboard()
         setupBottomNav()
+        setupSwipeRefresh()
         setupBackNavigation()
         setupTabListener()
 
@@ -726,6 +728,121 @@ class MainActivity : AppCompatActivity() {
         binding.btnNavTabsContainer.setOnClickListener {
             showTabSwitcherDialog()
         }
+
+        setupBottomNavSwipeGestures()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupBottomNavSwipeGestures() {
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var startX = 0f
+        var startY = 0f
+        var isHorizontalSwipe = false
+        val swipeThreshold = 70 * resources.displayMetrics.density
+
+        val touchListener = View.OnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = event.rawX
+                    startY = event.rawY
+                    isHorizontalSwipe = false
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - startX
+                    val dy = event.rawY - startY
+                    if (!isHorizontalSwipe && Math.abs(dx) > touchSlop * 2 && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                        isHorizontalSwipe = true
+                        val cancelEvent = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                        v.onTouchEvent(cancelEvent)
+                        cancelEvent.recycle()
+                    }
+                    isHorizontalSwipe
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (isHorizontalSwipe) {
+                        val dx = event.rawX - startX
+                        if (Math.abs(dx) >= swipeThreshold) {
+                            switchToAdjacentTab(isNext = (dx < 0))
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    isHorizontalSwipe = false
+                    false
+                }
+                else -> false
+            }
+        }
+
+        binding.bottomNavBar.setOnTouchListener(touchListener)
+        binding.btnNavHome.setOnTouchListener(touchListener)
+        binding.btnNavBack.setOnTouchListener(touchListener)
+        binding.btnNavForward.setOnTouchListener(touchListener)
+        binding.btnNavRefresh.setOnTouchListener(touchListener)
+        binding.btnNavTabsContainer.setOnTouchListener(touchListener)
+    }
+
+    private fun switchToAdjacentTab(isNext: Boolean) {
+        val tabs = tabManager.tabs
+        if (tabs.isEmpty()) return
+        if (tabs.size == 1) {
+            val tab = tabs[0]
+            if (tabManager.activeTab?.id != tab.id) {
+                switchToTab(tab)
+            }
+            return
+        }
+
+        val currentIndex = tabs.indexOfFirst { it.id == tabManager.activeTab?.id }
+        val targetIndex = if (currentIndex == -1) {
+            0
+        } else if (isNext) {
+            (currentIndex + 1) % tabs.size
+        } else {
+            (currentIndex - 1 + tabs.size) % tabs.size
+        }
+
+        val targetTab = tabs[targetIndex]
+        switchToTab(targetTab)
+
+        binding.bottomNavBar.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.GESTURE_END
+            } else {
+                HapticFeedbackConstants.CLOCK_TICK
+            }
+        )
+
+        val msg = "Tab ${targetIndex + 1}/${tabs.size}: ${targetTab.platform.name}"
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun setupSwipeRefresh() {
+        binding.swipeRefreshLayout.setColorSchemeColors(getColor(R.color.accent))
+        binding.swipeRefreshLayout.setProgressBackgroundColorSchemeColor(getColor(R.color.surface))
+        binding.swipeRefreshLayout.setOnRefreshListener {
+            binding.swipeRefreshLayout.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    HapticFeedbackConstants.CONFIRM
+                } else {
+                    HapticFeedbackConstants.VIRTUAL_KEY
+                }
+            )
+            val webView = tabManager.activeTab?.webView
+            if (webView != null) {
+                webView.reload()
+            } else {
+                binding.swipeRefreshLayout.isRefreshing = false
+            }
+        }
+        binding.swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
+            val webView = tabManager.activeTab?.webView
+            webView != null && webView.scrollY > 0
+        }
     }
 
     private fun setupTabListener() {
@@ -781,6 +898,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvHeaderTitle.text = getString(R.string.app_name)
         binding.tvHeaderSubtitle.text = "Private & Sandboxed Web Apps"
         binding.progressBar.visibility = View.GONE
+        binding.swipeRefreshLayout.isRefreshing = false
         updateNavButtons()
         updatePlatformsEmptyState()
         updateDashboardFavourites()
@@ -811,7 +929,7 @@ class MainActivity : AppCompatActivity() {
             isDesktopMode = defaultDesktop
         )
 
-        binding.webViewContainer.addView(
+        binding.webViewHolder.addView(
             webView,
             0,
             FrameLayout.LayoutParams(
@@ -1071,6 +1189,7 @@ class MainActivity : AppCompatActivity() {
                         binding.progressBar.progress = newProgress
                     } else {
                         binding.progressBar.visibility = View.GONE
+                        binding.swipeRefreshLayout.isRefreshing = false
                     }
                 }
             }
@@ -1276,6 +1395,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (tabManager.activeTab?.webView == view) {
                     binding.progressBar.visibility = View.GONE
+                    binding.swipeRefreshLayout.isRefreshing = false
                     updateNavButtons()
                     updateFavouriteButtonState()
                 }
@@ -1657,7 +1777,7 @@ class MainActivity : AppCompatActivity() {
             onTabClose = { tab ->
                 val closedTab = tabManager.closeTab(tab.id)
                 if (closedTab != null) {
-                    binding.webViewContainer.removeView(closedTab.webView)
+                    binding.webViewHolder.removeView(closedTab.webView)
                 }
                 if (tabManager.count == 0) {
                     dialog.dismiss()
@@ -1681,7 +1801,7 @@ class MainActivity : AppCompatActivity() {
 
         sheetBinding.btnCloseAll.setOnClickListener {
             for (tab in tabManager.tabs) {
-                binding.webViewContainer.removeView(tab.webView)
+                binding.webViewHolder.removeView(tab.webView)
             }
             tabManager.closeAllTabs()
             dialog.dismiss()

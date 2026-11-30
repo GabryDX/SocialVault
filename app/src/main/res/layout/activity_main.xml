@@ -355,7 +355,18 @@
             android:layout_height="match_parent"
             android:visibility="gone">
 
-            <!-- Dynamic WebViews will be added here -->
+            <!-- Pull-to-Refresh Wrapper -->
+            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                android:id="@+id/swipeRefreshLayout"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <!-- Dynamic WebViews will be added here -->
+                <FrameLayout
+                    android:id="@+id/webViewHolder"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
             <!-- Loading Progress Bar -->
             <com.google.android.material.progressindicator.LinearProgressIndicator
