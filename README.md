@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20GPL%203.0-blue.svg)](LICENSE)
 [![FOSS Audit](https://img.shields.io/badge/FOSS%20Audit-100%25%20Compliant-brightgreen.svg)](docs/FOSS_AUDIT.md)
-[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(103%2F103%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
+[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(108%2F108%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
 [![API](https://img.shields.io/badge/API-24%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=24)
 
 An open-source, privacy-first multi-platform vault and sandboxed web wrapper for Android — isolating social media, e-commerce marketplaces, and custom web apps.
@@ -85,7 +85,8 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Real-Time Tracker & Telemetry Blocking (`TrackerBlocker`)**: In-flight network request interception dropping cross-site ad networks, behavioral trackers, and telemetry beacons (Google Analytics/Ads, Meta Pixel cross-site, TikTok Analytics, Criteo, Taboola, Outbrain, Hotjar, Clarity, AppsFlyer, Adjust, etc.) returning empty responses. Toggleable via dashboard and settings.
 - **Global Privacy Control (GPC) & Do Not Track (DNT)**: Automatically injects `navigator.globalPrivacyControl = true` and `navigator.doNotTrack = '1'` into DOM environments to signal strict data protection preferences to web servers.
 - **Screen & App Switcher Privacy (`FLAG_SECURE`)**: Protects against shoulder surfing, screen capture, and prevents leaks in Android's recent apps switcher / task thumbnail previews. Toggleable via dashboard menu and settings.
-- **Unconditional Hardware Sensor & Permission Denial**: Unconditionally rejects web geolocation requests (`onGeolocationPermissionsShowPrompt`) and denies camera, microphone, and sensor access requests (`onPermissionRequest`). Zero dangerous permissions declared.
+- **Unconditional Hardware Sensor & Permission Denial**: Unconditionally rejects web geolocation requests (`onGeolocationPermissionsShowPrompt`) and denies camera, microphone, and sensor access requests (`onPermissionRequest`). DOM sensor APIs (`DeviceOrientationEvent`, `DeviceMotionEvent`, `Accelerometer`, `Gyroscope`) are neutralized to prevent motion fingerprinting and side-channel telemetry. Zero dangerous permissions declared.
+- **Deep Link & App Scheme Interception**: Automatically extracts embedded web destination URLs from proprietary deep links (e.g. `aliexpress://goto?url=...` or intent fallback URLs) while safely consuming application schemes, completely eliminating Chromium `net::ERR_UNKNOWN_URL_SCHEME` errors.
 - **Automatic EXIF Metadata Scrubbing**: Strips GPS coordinates, device identifiers, timestamps, and camera metadata from photos before uploading. Orientation is normalized so photos remain upright.
 - **Whitelisted Domain Isolation & Customization**: Strict per-platform domain perimeters. Manage or extend allowed hostnames directly from each platform's settings. External links are safely routed to your system browser.
 - **WebView Crash Resilience**: Full implementation of `onRenderProcessGone` across both main tabs and modal downloaders, preventing app termination in the event of renderer crashes.
@@ -142,7 +143,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 ./gradlew assembleRelease
 # Output: app/build/outputs/apk/release/SocialVault-v1.0.apk
 
-# Run unit tests (103 tests across 13 suites) and lint:
+# Run unit tests (108 tests across 14 suites) and lint:
 ./gradlew check lint
 ```
 

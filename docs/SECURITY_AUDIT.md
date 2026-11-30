@@ -5,7 +5,7 @@
 **Repository:** `https://github.com/GabryDX/SocialVault`  
 **Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 103/103 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 108/108 Unit Tests Passing)**  
 
 ---
 
@@ -30,7 +30,8 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 * **Zero-Permission SAF Favourites Backup:** Storage Access Framework (SAF) export and import (`CreateDocument` / `OpenDocument`) for bookmarks without requiring `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE`. Features a 5MB memory guard against Out-Of-Memory (OOM) DoS and strict URI scheme validation rejecting `javascript:`, `file:`, `data:`, and `content:` schemes to prevent Stored XSS and Local File Inclusion (LFI).
 * **Privacy Signal Injection (GPC & DNT):** Automatically injects `navigator.globalPrivacyControl = true` and `navigator.doNotTrack = '1'` into DOM environments to assert user privacy preferences across all loaded pages.
 * **Screen & App Switcher Privacy (`FLAG_SECURE`):** Hardened window security prevents shoulder surfing, screen capture/recording, and blocks app content from leaking into Android's recent apps switcher / task thumbnail previews.
-* **Unconditional Hardware Sensor & Web Permission Denial:** Explicit defense-in-depth in `WebChromeClient`: web geolocation requests (`onGeolocationPermissionsShowPrompt`) are unconditionally rejected, and web camera, microphone, and sensor access requests (`onPermissionRequest`) are unconditionally denied.
+* **Unconditional Hardware Sensor Denial & Motion Shield:** Explicit defense-in-depth: web geolocation requests (`onGeolocationPermissionsShowPrompt`) and device permission prompts (`onPermissionRequest`) are unconditionally rejected. DOM-level sensor interfaces (`DeviceOrientationEvent`, `DeviceMotionEvent`, `Accelerometer`, `Gyroscope`, `Magnetometer`, `AmbientLightSensor`) are neutralized via script injection to block motion fingerprinting and side-channel telemetry.
+* **Deep Link Extraction & Proprietary Scheme Sanitization:** `DeepLinkHelper` automatically extracts embedded HTTP/HTTPS destinations from custom app schemes (such as `aliexpress://goto?url=...` or intent fallback URLs). Safely consumes unknown app schemes without network escalation, preventing Chromium `net::ERR_UNKNOWN_URL_SCHEME` errors.
 * **Scoped Downloads & Path Traversal Sanitization:** All downloaded filenames are sanitized via `sanitizeFileName` and `resolveFileName`, stripping path traversal sequences (`../`), illegal filesystem characters, and resolving accurate MIME types and extensions. Downloads target public `Environment.DIRECTORY_DOWNLOADS` via Android system `DownloadManager` with zero shared storage permissions on Android 10+.
 * **In-App Cobalt Sandbox:** Provides an isolated in-app bottom sheet loading an open-source Cobalt instance (`cobalt.tools`) for media downloads without exposing browsing contexts or redirecting to unvetted external browsers.
 * **Private Favourites (Anti-Profiling Bookmarks):** User bookmarks and saved links are stored strictly in private client storage outside social platform servers, mitigating algorithmic behavioral profiling, with automated tracking stripping on save.
@@ -309,9 +310,16 @@ The security configuration and unit assertions were verified using the project b
 ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (103 Tests / 13 Suites)
+### Complete Test Suite Execution Output (108 Tests / 14 Suites)
 
 ```
+<testsuite name="com.heronikostudios.socialvault.DeepLinkHelperTest" tests="5" skipped="0" failures="0" errors="0">
+  <testcase name="extractEmbeddedWebUrl_aliexpressGotoWithUrlParam"/>
+  <testcase name="extractEmbeddedWebUrl_targetUrlParam"/>
+  <testcase name="extractEmbeddedWebUrl_aliexpressItemPath"/>
+  <testcase name="extractEmbeddedWebUrl_embeddedHttpsFallback"/>
+  <testcase name="extractEmbeddedWebUrl_nonHttpReturnsNull"/>
+</testsuite>
 <testsuite name="com.heronikostudios.socialvault.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
   <testcase name="resolveFileName_appendsInferredExtensionToCustomFileName"/>
   <testcase name="sanitizeFileName_removesIllegalCharacters"/>
@@ -448,7 +456,7 @@ The security configuration and unit assertions were verified using the project b
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **103/103 Tests Passing (100%)**
+- **Unit Test Coverage:** **108/108 Tests Passing (100%)**
 
 ---
 
