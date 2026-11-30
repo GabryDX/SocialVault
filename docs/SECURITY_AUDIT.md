@@ -306,8 +306,7 @@ The security configuration and unit assertions were verified using the project b
 
 ```bash
 # Clean build, unit tests, and lint verification
-JAVA_HOME=/home/trollo/.jdks/jdk-21.0.12.1+1 ANDROID_HOME=/home/trollo/AndroidSDK \
-  ./gradlew testDebugUnitTest lintDebug assembleRelease
+./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
 ### Complete Test Suite Execution Output (103 Tests / 13 Suites)
