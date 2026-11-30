@@ -1943,6 +1943,12 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
+        // Media & Audio
+        sheetBinding.switchBackgroundAudio.isChecked = platformManager.isBackgroundAudioEnabled()
+        sheetBinding.switchBackgroundAudio.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setBackgroundAudioEnabled(isChecked)
+        }
+
         // Cobalt Downloader
         sheetBinding.etCobaltUrl.setText(platformManager.getCobaltInstanceUrl())
         sheetBinding.btnResetCobaltUrl.setOnClickListener {
@@ -3798,7 +3804,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        tabManager.activeTab?.webView?.onPause()
+        if (!platformManager.isBackgroundAudioEnabled()) {
+            tabManager.activeTab?.webView?.onPause()
+        }
         CookieManager.getInstance().flush()
     }
 

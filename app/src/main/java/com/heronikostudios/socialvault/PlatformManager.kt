@@ -31,6 +31,7 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedWipeOnTabClose: Boolean = false
     @Volatile private var cachedConfirmExternalLinks: Boolean = true
     @Volatile private var cachedExternalBrowserMode: String = "ask"
+    @Volatile private var cachedBackgroundAudio: Boolean = false
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
@@ -51,6 +52,7 @@ class PlatformManager(private val context: Context) {
         cachedWipeOnTabClose = prefs.getBoolean(KEY_WIPE_ON_TAB_CLOSE, false)
         cachedConfirmExternalLinks = prefs.getBoolean(KEY_CONFIRM_EXTERNAL_LINKS, true)
         cachedExternalBrowserMode = prefs.getString(KEY_EXTERNAL_BROWSER_MODE, "ask") ?: "ask"
+        cachedBackgroundAudio = prefs.getBoolean(KEY_BACKGROUND_AUDIO, false)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
         TrackerBlocker.setCustomTrackerDomains(cachedCustomTrackers)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
@@ -75,6 +77,7 @@ class PlatformManager(private val context: Context) {
         private const val KEY_WIPE_ON_TAB_CLOSE = "pref_wipe_on_tab_close"
         private const val KEY_CONFIRM_EXTERNAL_LINKS = "pref_confirm_external_links"
         private const val KEY_EXTERNAL_BROWSER_MODE = "pref_external_browser_mode"
+        private const val KEY_BACKGROUND_AUDIO = "pref_background_audio"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
@@ -580,6 +583,13 @@ class PlatformManager(private val context: Context) {
     fun setDefaultExternalBrowserMode(mode: String) {
         cachedExternalBrowserMode = mode
         prefs.edit { putString(KEY_EXTERNAL_BROWSER_MODE, mode) }
+    }
+
+    fun isBackgroundAudioEnabled(): Boolean = cachedBackgroundAudio
+
+    fun setBackgroundAudioEnabled(enabled: Boolean) {
+        cachedBackgroundAudio = enabled
+        prefs.edit { putBoolean(KEY_BACKGROUND_AUDIO, enabled) }
     }
 
     fun getCustomTrackers(): Set<String> = cachedCustomTrackers
