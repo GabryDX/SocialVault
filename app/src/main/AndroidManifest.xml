@@ -3,6 +3,19 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <package android:name="org.mozilla.focus" />
+        <package android:name="org.mozilla.klar" />
+        <package android:name="com.duckduckgo.mobile.android" />
+        <package android:name="org.torproject.torbrowser" />
+        <package android:name="com.brave.browser" />
+    </queries>
+
 
     <application
         android:allowBackup="false"

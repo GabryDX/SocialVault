@@ -77,6 +77,7 @@ import com.heronikostudios.socialvault.databinding.LayoutAddAppSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutCobaltSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutDownloadImagesSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutStoryDownloadSheetBinding
+import com.heronikostudios.socialvault.databinding.LayoutExternalLinkSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutFavouritesSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutSettingsSheetBinding
 import com.heronikostudios.socialvault.databinding.LayoutTabSwitcherSheetBinding
@@ -563,6 +564,7 @@ class MainActivity : AppCompatActivity() {
             val isTabOpen = (tabManager.activeTab != null)
             popup.menu.findItem(R.id.menu_share_link)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_copy_link)?.isVisible = isTabOpen
+            popup.menu.findItem(R.id.menu_open_in_browser)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_strip_metadata)?.isChecked =
                 platformManager.isStripMetadataEnabled()
             popup.menu.findItem(R.id.menu_polish_urls)?.isChecked =
@@ -596,6 +598,13 @@ class MainActivity : AppCompatActivity() {
                     }
                     R.id.menu_copy_link -> {
                         shareCurrentLink(copyOnly = true)
+                        true
+                    }
+                    R.id.menu_open_in_browser -> {
+                        val activeUrl = tabManager.activeTab?.webView?.url ?: tabManager.activeTab?.currentUrl
+                        if (!activeUrl.isNullOrBlank()) {
+                            showExternalLinkSheet(activeUrl)
+                        }
                         true
                     }
                     R.id.menu_toggle_favourite -> {
@@ -1183,10 +1192,7 @@ class MainActivity : AppCompatActivity() {
                 return try {
                     when (scheme) {
                         "http", "https" -> {
-                            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                                addCategory(Intent.CATEGORY_BROWSABLE)
-                            }
-                            startActivity(intent)
+                            handleExternalUrl(url)
                             true
                         }
                         "intent" -> {
@@ -1545,6 +1551,95 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun handleExternalUrl(rawUrl: String) {
+        val polishedUrl: String = if (platformManager.isPolishUrlsEnabled()) {
+            UrlPolisher.polishUrl(rawUrl).polishedUrl
+        } else {
+            rawUrl
+        }
+
+        if (platformManager.isConfirmExternalLinksEnabled()) {
+            showExternalLinkSheet(polishedUrl)
+        } else {
+            val mode = platformManager.getDefaultExternalBrowserMode()
+            if (mode == "incognito") {
+                ExternalBrowserHelper.openInIncognitoBrowser(this, polishedUrl)
+            } else {
+                ExternalBrowserHelper.openInStandardBrowser(this, polishedUrl)
+            }
+        }
+    }
+
+    private fun showExternalLinkSheet(rawUrl: String) {
+        val polishedUrl: String = if (platformManager.isPolishUrlsEnabled()) {
+            UrlPolisher.polishUrl(rawUrl).polishedUrl
+        } else {
+            rawUrl
+        }
+
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetBinding = LayoutExternalLinkSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+
+        sheetBinding.tvExternalUrl.text = polishedUrl
+
+        sheetBinding.switchAlwaysAskExternal.isChecked = platformManager.isConfirmExternalLinksEnabled()
+        sheetBinding.switchAlwaysAskExternal.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setConfirmExternalLinksEnabled(isChecked)
+        }
+
+        sheetBinding.btnCopyExternalUrl.setOnClickListener {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = ClipData.newPlainText("Clean Link", polishedUrl)
+            clipboard?.setPrimaryClip(clip)
+            Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
+        }
+
+        sheetBinding.btnCloseExternalSheet.setOnClickListener {
+            sheetDialog.dismiss()
+        }
+
+        sheetBinding.cardStandardBrowser.setOnClickListener {
+            sheetDialog.dismiss()
+            ExternalBrowserHelper.openInStandardBrowser(this, polishedUrl)
+        }
+
+        sheetBinding.cardIncognitoBrowser.setOnClickListener {
+            sheetDialog.dismiss()
+            ExternalBrowserHelper.openInIncognitoBrowser(this, polishedUrl)
+        }
+
+        sheetBinding.cardBurnerTab.setOnClickListener {
+            sheetDialog.dismiss()
+            openExternalInBurnerTab(polishedUrl)
+        }
+
+        sheetDialog.show()
+    }
+
+    private fun openExternalInBurnerTab(url: String) {
+        val host = try {
+            Uri.parse(url).host ?: url
+        } catch (_: Exception) {
+            url
+        }
+        val matchedPlatform = platformManager.findMatchingPlatform(url)
+        if (matchedPlatform != null) {
+            openPlatformInNewTab(matchedPlatform, url, isEphemeral = true)
+            Toast.makeText(this, getString(R.string.toast_burner_tab_opened, matchedPlatform.name), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val genericPlatform = Platform(
+            id = "burner_" + UUID.randomUUID().toString().take(8),
+            name = host.removePrefix("www.").substringBefore('.').replaceFirstChar { it.uppercase() }.ifEmpty { "Web" },
+            url = url,
+            iconType = "globe",
+            allowedDomains = listOf(host)
+        )
+        openPlatformInNewTab(genericPlatform, url, isEphemeral = true)
+        Toast.makeText(this, getString(R.string.toast_burner_tab_opened, genericPlatform.name), Toast.LENGTH_SHORT).show()
+    }
+
     private fun showTabSwitcherDialog() {
         val dialog = BottomSheetDialog(this)
         val sheetBinding = LayoutTabSwitcherSheetBinding.inflate(layoutInflater)
@@ -1671,6 +1766,11 @@ class MainActivity : AppCompatActivity() {
         sheetBinding.switchWipeOnTabClose.isChecked = platformManager.isWipeOnTabCloseEnabled()
         sheetBinding.switchWipeOnTabClose.setOnCheckedChangeListener { _, isChecked ->
             platformManager.setWipeOnTabCloseEnabled(isChecked)
+        }
+
+        sheetBinding.switchConfirmExternalLinks.isChecked = platformManager.isConfirmExternalLinksEnabled()
+        sheetBinding.switchConfirmExternalLinks.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setConfirmExternalLinksEnabled(isChecked)
         }
 
         sheetBinding.btnManageCustomTrackers.setOnClickListener {

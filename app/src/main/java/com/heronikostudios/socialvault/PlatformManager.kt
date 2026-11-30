@@ -29,6 +29,8 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedCacheHygiene: Boolean = true
     @Volatile private var cachedBiometricLock: Boolean = false
     @Volatile private var cachedWipeOnTabClose: Boolean = false
+    @Volatile private var cachedConfirmExternalLinks: Boolean = true
+    @Volatile private var cachedExternalBrowserMode: String = "ask"
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
@@ -47,6 +49,8 @@ class PlatformManager(private val context: Context) {
         cachedCacheHygiene = prefs.getBoolean(KEY_CACHE_HYGIENE, true)
         cachedBiometricLock = prefs.getBoolean(KEY_BIOMETRIC_LOCK, false)
         cachedWipeOnTabClose = prefs.getBoolean(KEY_WIPE_ON_TAB_CLOSE, false)
+        cachedConfirmExternalLinks = prefs.getBoolean(KEY_CONFIRM_EXTERNAL_LINKS, true)
+        cachedExternalBrowserMode = prefs.getString(KEY_EXTERNAL_BROWSER_MODE, "ask") ?: "ask"
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
         TrackerBlocker.setCustomTrackerDomains(cachedCustomTrackers)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
@@ -69,6 +73,8 @@ class PlatformManager(private val context: Context) {
         private const val KEY_CACHE_HYGIENE = "pref_cache_hygiene"
         private const val KEY_BIOMETRIC_LOCK = "pref_biometric_lock"
         private const val KEY_WIPE_ON_TAB_CLOSE = "pref_wipe_on_tab_close"
+        private const val KEY_CONFIRM_EXTERNAL_LINKS = "pref_confirm_external_links"
+        private const val KEY_EXTERNAL_BROWSER_MODE = "pref_external_browser_mode"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
@@ -560,6 +566,20 @@ class PlatformManager(private val context: Context) {
     fun setWipeOnTabCloseEnabled(enabled: Boolean) {
         cachedWipeOnTabClose = enabled
         prefs.edit { putBoolean(KEY_WIPE_ON_TAB_CLOSE, enabled) }
+    }
+
+    fun isConfirmExternalLinksEnabled(): Boolean = cachedConfirmExternalLinks
+
+    fun setConfirmExternalLinksEnabled(enabled: Boolean) {
+        cachedConfirmExternalLinks = enabled
+        prefs.edit { putBoolean(KEY_CONFIRM_EXTERNAL_LINKS, enabled) }
+    }
+
+    fun getDefaultExternalBrowserMode(): String = cachedExternalBrowserMode
+
+    fun setDefaultExternalBrowserMode(mode: String) {
+        cachedExternalBrowserMode = mode
+        prefs.edit { putString(KEY_EXTERNAL_BROWSER_MODE, mode) }
     }
 
     fun getCustomTrackers(): Set<String> = cachedCustomTrackers

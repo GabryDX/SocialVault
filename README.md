@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20GPL%203.0-blue.svg)](LICENSE)
 [![FOSS Audit](https://img.shields.io/badge/FOSS%20Audit-100%25%20Compliant-brightgreen.svg)](docs/FOSS_AUDIT.md)
-[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(95%2F95%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
+[![Security Audit](https://img.shields.io/badge/Security%20Audit-Hardened%20(99%2F99%20Tests)-blue.svg)](docs/SECURITY_AUDIT.md)
 [![API](https://img.shields.io/badge/API-24%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=24)
 
 An open-source, privacy-first multi-platform vault and sandboxed web wrapper for Android — isolating social media, e-commerce marketplaces, and custom web apps.
@@ -49,7 +49,7 @@ SocialVault starts with a clean slate by default, allowing you to curate only th
 ### ⚙️ Unified Settings Dashboard
 A centralized, Material 3 settings sheet organizes all customization and privacy toggles into five clean categories:
 - **Appearance & Browsing**: Web Dark Mode, Desktop Site default preference, and Full Screen mode.
-- **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Biometric Vault Lock, Auto-Wipe on Tab Close, and Custom Tracker Blocklist editor.
+- **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Biometric Vault Lock, Auto-Wipe on Tab Close, Confirm External Links, and Custom Tracker Blocklist editor.
 - **Performance & Storage**: Background Tab Sleeping, Chromium Engine Pre-warming, Automatic Cache Hygiene, manual Clear All Platform Caches, and nuclear Wipe All Data.
 - **Media Downloader**: Configurable Cobalt API instance URL (defaulting to `https://cobalt.tools`) with quick Reset Default and validation.
 - **About SocialVault**: App version, license, and sandboxed architecture details.
@@ -64,6 +64,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 ### 🔒 Strict Privacy Sandboxing & Container Segregation
 - **Chromium Multi-Profile Isolation**: On Android 8.0+ / Chromium 88+, SocialVault leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
 - **Ephemeral Burner Incognito Tabs**: Open any platform, custom website, or pasted link as an Ephemeral Burner Tab (`sv_profile_burner_<uuid>`). Upon closing the tab, the profile container, cookies, and local storage are **permanently shredded from disk**. Residual or interrupted burner sessions are automatically purged on next startup.
+- **External Link Confirmation & Browser Disambiguation**: Whenever a link leads outside a platform's allowed sandbox or via "Open in External Browser" from the menu, SocialVault displays an interactive bottom sheet with options to open the link in your **Standard Browser**, an **Incognito / Private Browser** (broadly supporting Chromium, Firefox, and Samsung private browsing flags, as well as installed privacy engines like DuckDuckGo and Firefox Focus), or inside an isolated **SocialVault Burner Tab** that self-destructs upon closing. Configurable via settings.
 - **Biometric Vault Lock**: Optional app-level authentication leveraging Android's system `KeyguardManager` (Biometric fingerprint/face or device PIN/pattern fallback). Protects the vault whenever the app is backgrounded or launched, requiring **zero dangerous runtime permissions**!
 - **Live Privacy Shield & Real-Time Tracker Counter**: In-flight network request drops increment a real-time blocked counter shown in the subtitle badge (`🛡️ X blocked`). Tapping the badge opens a dedicated Privacy Shield sheet displaying every blocked tracker domain with one-tap access to customize block rules.
 - **Custom Tracker Blocklist**: Define and persist custom tracker domain rules that are instantly integrated into the real-time interception engine.
@@ -131,7 +132,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 ./gradlew assembleRelease
 # Output: app/build/outputs/apk/release/SocialVault-v1.0.apk
 
-# Run unit tests (95 tests across 11 suites) and lint:
+# Run unit tests (99 tests across 12 suites) and lint:
 ./gradlew check lint
 ```
 

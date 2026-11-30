@@ -61,7 +61,8 @@ SocialVault adheres to the **Principle of Least Privilege** and defensive engine
 8. **Automatic EXIF Metadata Scrubbing:** Automatically scrubs GPS coordinates, hardware serial numbers, and timestamps from media before upload while normalizing image orientation.
 9. **Pre-Execution URL Polishing:** Automatically strips tracking tokens (`igsh`, `_t`, `_r`, `si`, `s`, `t`, `mibextid`, `fbclid`, `utm_*`) and e-commerce affiliate/tracking parameters (`tag`, `ref`, `qid`, `mkcid`, `aff_*`, `wmc`, `affid`, etc.) from incoming deep links, pasted URLs, and outgoing shares.
 10. **SAF Backup Input Hardening:** Private bookmark backups imported via SAF are bounded by a 5MB size guard to prevent OOM DoS and enforce strict HTTP/HTTPS scheme validation to prevent Stored XSS or Local File Inclusion.
-11. **No Cloud Synchronization & Backup:** Android Auto-Backup (`android:allowBackup="false"`) and ADB extraction (`android:fullBackupContent="false"`) are explicitly disabled in the manifest.
+11. **External Link Confirmation & Browser Disambiguation:** External link navigation outside platform boundaries prompts user confirmation, allowing selection between Standard Browser, Incognito / Private Browser (with multi-engine private browsing flags or privacy browser handoff), or an in-app Ephemeral Burner Tab, preventing inadvertent browser handoff or cross-app tracking.
+12. **No Cloud Synchronization & Backup:** Android Auto-Backup (`android:allowBackup="false"`) and ADB extraction (`android:fullBackupContent="false"`) are explicitly disabled in the manifest.
 
 ---
 
