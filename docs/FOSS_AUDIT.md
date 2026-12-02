@@ -3,7 +3,7 @@
 **Project:** SocialVault  
 **Package / Application ID:** `com.heronikostudios.socialvault`  
 **Repository:** `https://github.com/GabryDX/SocialVault`  
-**Audit Date:** November 29, 2026  
+**Audit Date:** December 2, 2026  
 **Auditor / Tool:** Automated & Manual Static Analysis Audit  
 **Verdict:** **100% FOSS Client Compliant** (Eligible for F-Droid with `NonFreeNet` anti-feature tag)
 
@@ -47,14 +47,14 @@ An audit of `releaseRuntimeClasspath` and compile-time dependencies was conducte
 | Artifact Group & Name | Resolved Version | License | License Type / Notes |
 | :--- | :---: | :---: | :---: |
 | `com.github.teamnewpipe:NewPipeExtractor` | `v0.26.5` | GPL-3.0-or-later | Copyleft FOSS (Media Extractor) |
-| `com.squareup.okhttp3:okhttp` | `5.5.0` | Apache 2.0 | Permissive FOSS (HTTP client) |
+| `com.squareup.okhttp3:okhttp` | `5.5.1` | Apache 2.0 | Permissive FOSS (HTTP client) |
 | `com.android.tools:desugar_jdk_libs` | `2.1.5` | Apache 2.0 | Permissive FOSS (Core Library Desugaring) |
 | `androidx.appcompat:appcompat` | `1.8.0` | Apache 2.0 | Permissive FOSS |
 | `com.google.android.material:material` | `1.14.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.swiperefreshlayout:swiperefreshlayout` | `1.2.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.core:core-splashscreen` | `1.2.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.webkit:webkit` | `1.18.0` | Apache 2.0 | Permissive FOSS |
-| `androidx.exifinterface:exifinterface` | `1.4.0` | Apache 2.0 | Permissive FOSS (EXIF Parsing & Stripping) |
+| `androidx.exifinterface:exifinterface` | `1.4.2` | Apache 2.0 | Permissive FOSS (EXIF Parsing & Stripping) |
 | `androidx.recyclerview:recyclerview` | `1.2.1` | Apache 2.0 | Permissive FOSS |
 | `androidx.activity:activity` | `1.8.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.fragment:fragment` | `1.5.4` | Apache 2.0 | Permissive FOSS |
@@ -63,7 +63,7 @@ An audit of `releaseRuntimeClasspath` and compile-time dependencies was conducte
 | `androidx.savedstate:savedstate` | `1.2.1` | Apache 2.0 | Permissive FOSS |
 | `androidx.coordinatorlayout:coordinatorlayout` | `1.1.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.transition:transition` | `1.5.0` | Apache 2.0 | Permissive FOSS |
-| `org.jetbrains.kotlin:kotlin-stdlib` | `2.2.10` | Apache 2.0 | Permissive FOSS |
+| `org.jetbrains.kotlin:kotlin-stdlib` | `2.2.21` | Apache 2.0 | Permissive FOSS |
 | `org.jspecify:jspecify` | `1.0.0` | Apache 2.0 | Permissive FOSS |
 | `com.google.errorprone:error_prone_annotations` | `2.15.0` | Apache 2.0 | Permissive FOSS |
 
