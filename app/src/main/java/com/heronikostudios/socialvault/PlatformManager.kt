@@ -36,6 +36,7 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedTextZoom: Int = 100
     @Volatile private var cachedAutoDismissCookieBanners: Boolean = true
     @Volatile private var cachedWebRtcBlock: Boolean = true
+    @Volatile private var cachedClipboardProtection: Boolean = false
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
@@ -61,6 +62,7 @@ class PlatformManager(private val context: Context) {
         cachedTextZoom = prefs.getInt(KEY_TEXT_ZOOM, 100).coerceIn(50, 200)
         cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, true)
         cachedWebRtcBlock = prefs.getBoolean(KEY_WEBRTC_BLOCK, true)
+        cachedClipboardProtection = prefs.getBoolean(KEY_CLIPBOARD_PROTECTION, false)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
         TrackerBlocker.setCustomTrackerDomains(cachedCustomTrackers)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
@@ -90,6 +92,7 @@ class PlatformManager(private val context: Context) {
         private const val KEY_TEXT_ZOOM = "pref_text_zoom"
         private const val KEY_AUTO_DISMISS_COOKIE_BANNERS = "pref_auto_dismiss_cookie_banners"
         private const val KEY_WEBRTC_BLOCK = "pref_webrtc_block"
+        private const val KEY_CLIPBOARD_PROTECTION = "pref_clipboard_protection"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
@@ -631,6 +634,13 @@ class PlatformManager(private val context: Context) {
     fun setWebRtcBlockEnabled(enabled: Boolean) {
         cachedWebRtcBlock = enabled
         prefs.edit { putBoolean(KEY_WEBRTC_BLOCK, enabled) }
+    }
+
+    fun isClipboardProtectionEnabled(): Boolean = cachedClipboardProtection
+
+    fun setClipboardProtectionEnabled(enabled: Boolean) {
+        cachedClipboardProtection = enabled
+        prefs.edit { putBoolean(KEY_CLIPBOARD_PROTECTION, enabled) }
     }
 
     fun getCustomTrackers(): Set<String> = cachedCustomTrackers

@@ -183,6 +183,7 @@ object DownloadHelper {
         isImage: Boolean = true,
         userAgent: String? = null,
         cookieManager: CookieManager? = null,
+        clipboardProtection: Boolean = false,
         onOpenInNewTab: (String) -> Unit
     ) {
         val title = if (isImage) "Image Options" else "Media Options"
@@ -206,9 +207,12 @@ object DownloadHelper {
                     )
                     1 -> onOpenInNewTab(mediaUrl)
                     2 -> {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("Media URL", mediaUrl)
-                        clipboard?.setPrimaryClip(clip)
+                        ClipboardHelper.copyText(
+                            context = context,
+                            label = "Media URL",
+                            text = mediaUrl,
+                            protectionEnabled = clipboardProtection
+                        )
                         Toast.makeText(context, "Link copied to clipboard", Toast.LENGTH_SHORT).show()
                     }
                     3 -> {

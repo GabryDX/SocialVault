@@ -186,4 +186,6 @@
     <string name="desc_dismiss_cookie_banners">Automatically block and hide cookie consent popups</string>
     <string name="label_webrtc_block">Block WebRTC IP Leaks</string>
     <string name="desc_webrtc_block">Neutralize RTCPeerConnection &amp; media device enumeration to protect VPN IP</string>
+    <string name="label_clipboard_protection">Clipboard Auto-Clear &amp; Sensitive Mode</string>
+    <string name="desc_clipboard_protection">Mask copied items from previews (Android 13+) and auto-clear clipboard after 60s</string>
 </resources>

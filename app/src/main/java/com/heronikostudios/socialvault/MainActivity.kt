@@ -126,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var isFullScreenMode: Boolean = false
     private var activeFavouritesSheetRefresh: (() -> Unit)? = null
     @Volatile private var innerContainerCanScrollUp: Boolean = false
+    private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
     private val exportFavouritesLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -269,6 +270,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         applySecureScreenMode(platformManager.isSecureScreenEnabled())
+        updateClipboardProtectionListener(platformManager.isClipboardProtectionEnabled())
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
             @Suppress("DEPRECATION")
@@ -1110,6 +1112,7 @@ class MainActivity : AppCompatActivity() {
                             isImage = true,
                             userAgent = webView.settings.userAgentString,
                             cookieManager = cookieManager,
+                            clipboardProtection = platformManager.isClipboardProtectionEnabled(),
                             onOpenInNewTab = { mediaUrl ->
                                 openMediaInNewTab(mediaUrl)
                             }
@@ -1128,6 +1131,7 @@ class MainActivity : AppCompatActivity() {
                             isImage = isImg,
                             userAgent = webView.settings.userAgentString,
                             cookieManager = cookieManager,
+                            clipboardProtection = platformManager.isClipboardProtectionEnabled(),
                             onOpenInNewTab = { mediaUrl ->
                                 openMediaInNewTab(mediaUrl)
                             }
@@ -1821,9 +1825,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         sheetBinding.btnCopyExternalUrl.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clip = ClipData.newPlainText("Clean Link", polishedUrl)
-            clipboard?.setPrimaryClip(clip)
+            ClipboardHelper.copyText(this, "Clean Link", polishedUrl, platformManager.isClipboardProtectionEnabled())
             Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
         }
 
@@ -1895,9 +1897,7 @@ class MainActivity : AppCompatActivity() {
         sheetBinding.tvQrUrlPreview.text = polishedUrl
 
         sheetBinding.btnCopyQrUrl.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clip = ClipData.newPlainText("Clean Link", polishedUrl)
-            clipboard?.setPrimaryClip(clip)
+            ClipboardHelper.copyText(this, "Clean Link", polishedUrl, platformManager.isClipboardProtectionEnabled())
             Toast.makeText(this, getString(R.string.toast_clean_link_copied), Toast.LENGTH_SHORT).show()
         }
 
@@ -2056,12 +2056,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         sheetBinding.btnReaderCopy.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clip = ClipData.newPlainText(
+            ClipboardHelper.copyText(
+                this,
                 "Article Text",
-                "$title\n\n$originalUrl\n\n${sheetBinding.tvReaderContent.text}"
+                "$title\n\n$originalUrl\n\n${sheetBinding.tvReaderContent.text}",
+                platformManager.isClipboardProtectionEnabled()
             )
-            clipboard?.setPrimaryClip(clip)
             Toast.makeText(this, "Article copied to clipboard", Toast.LENGTH_SHORT).show()
         }
 
@@ -2244,6 +2244,12 @@ class MainActivity : AppCompatActivity() {
                     tab.webView.evaluateJavascript(WEBRTC_BLOCK_SCRIPT, null)
                 }
             }
+        }
+
+        sheetBinding.switchClipboardProtection.isChecked = platformManager.isClipboardProtectionEnabled()
+        sheetBinding.switchClipboardProtection.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setClipboardProtectionEnabled(isChecked)
+            updateClipboardProtectionListener(isChecked)
         }
 
         sheetBinding.switchBiometricLock.isChecked = platformManager.isBiometricLockEnabled()
@@ -3416,9 +3422,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     2 -> {
                         // Copy clean link to clipboard
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("Clean YouTube Link", cleanUrl)
-                        clipboard?.setPrimaryClip(clip)
+                        ClipboardHelper.copyText(this, "Clean YouTube Link", cleanUrl, platformManager.isClipboardProtectionEnabled())
                         Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -3729,9 +3733,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     2 -> {
                         // Copy clean link to clipboard
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("Clean X Link", cleanUrl)
-                        clipboard?.setPrimaryClip(clip)
+                        ClipboardHelper.copyText(this, "Clean X Link", cleanUrl, platformManager.isClipboardProtectionEnabled())
                         Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -3759,9 +3761,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (copyOnly) {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clip = ClipData.newPlainText("Clean Link", urlToShare)
-            clipboard?.setPrimaryClip(clip)
+            ClipboardHelper.copyText(this, "Clean Link", urlToShare, platformManager.isClipboardProtectionEnabled())
             Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
         } else {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -4127,9 +4127,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_fav_copy_link -> {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    val clip = ClipData.newPlainText("Clean Link", favourite.url)
-                    clipboard?.setPrimaryClip(clip)
+                    ClipboardHelper.copyText(this, "Clean Link", favourite.url, platformManager.isClipboardProtectionEnabled())
                     Toast.makeText(this, R.string.toast_clean_link_copied, Toast.LENGTH_SHORT).show()
                     true
                 }
@@ -4219,8 +4217,28 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().flush()
     }
 
+    private fun updateClipboardProtectionListener(enabled: Boolean) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboardListener?.let {
+            clipboard.removePrimaryClipChangedListener(it)
+            clipboardListener = null
+        }
+        if (enabled) {
+            val listener = ClipboardManager.OnPrimaryClipChangedListener {
+                if (hasWindowFocus()) {
+                    ClipboardHelper.handleExternalPrimaryClipChange(applicationContext)
+                }
+            }
+            clipboardListener = listener
+            clipboard.addPrimaryClipChangedListener(listener)
+        } else {
+            ClipboardHelper.cancelPendingClear()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        updateClipboardProtectionListener(false)
         tabManager.closeAllTabs()
         CookieManager.getInstance().flush()
     }
