@@ -104,6 +104,8 @@ class MainActivity : AppCompatActivity() {
             """(function(){try{var v=document.fullscreenElement||document.webkitFullscreenElement;if(!v||v.tagName!=='VIDEO'){var videos=document.getElementsByTagName('video');for(var i=0;i<videos.length;i++){if(!videos[i].paused&&videos[i].videoWidth>0&&videos[i].videoHeight>0){v=videos[i];break;}}if(!v&&videos.length>0&&videos[0].videoWidth>0&&videos[0].videoHeight>0){v=videos[0];}}if(v&&v.videoWidth>0&&v.videoHeight>0){return (v.videoWidth>=v.videoHeight)?'landscape':'portrait';}}catch(e){}return '';})();"""
         private const val ZOOM_UNLOCK_SCRIPT =
             """(function(){try{function u(){var vp=document.querySelector('meta[name="viewport"]');if(vp){var c=vp.getAttribute('content')||'';var n=c.replace(/user-scalable\s*=\s*(no|0)/gi,'user-scalable=yes').replace(/maximum-scale\s*=\s*[\d.]+/gi,'maximum-scale=5.0');if(!/user-scalable/i.test(n))n+=(n?',':'')+'user-scalable=yes';if(!/maximum-scale/i.test(n))n+=(n?',':'')+'maximum-scale=5.0';if(n!==c)vp.setAttribute('content',n);}}u();if(!window.__sv_zoom_obs&&document.head){window.__sv_zoom_obs=true;new MutationObserver(u).observe(document.head,{childList:true,subtree:true,attributes:true,attributeFilter:['content']});}}catch(e){}})();"""
+        private const val WEBRTC_BLOCK_SCRIPT =
+            """(function(){try{if(!window.__sv_webrtc_blocked){window.__sv_webrtc_blocked=true;window.RTCPeerConnection=undefined;window.webkitRTCPeerConnection=undefined;window.mozRTCPeerConnection=undefined;window.RTCDataChannel=undefined;if(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices){navigator.mediaDevices.enumerateDevices=function(){return Promise.resolve([]);};}}}catch(e){}})();"""
         private const val COOKIE_BANNER_DISMISS_SCRIPT =
             """(function(){try{if(!document.getElementById('__sv_cookie_dismiss_style')){const s=document.createElement('style');s.id='__sv_cookie_dismiss_style';s.textContent='#onetrust-banner-sdk,#onetrust-consent-sdk,.onetrust-pc-dark-filter,.qc-cmp2-container,#qc-cmp2-container,#truste-consent-track,.truste_overlay,.truste_box_overlay,#didomi-host,#CybotCookiebotDialog,#CybotCookiebotDialogBody,#usercentrics-root,.cmpbox,#cmpbox,div[id*="cookie-banner" i],div[id*="cookiebanner" i],div[id*="cookie-consent" i],div[class*="cookie-banner" i],div[class*="cookie-consent" i],div[class*="consent-banner" i]{display:none !important;opacity:0 !important;pointer-events:none !important;visibility:hidden !important;}html,body{overflow:auto !important;position:static !important;}';(document.head||document.documentElement).appendChild(s);}}catch(e){}})();"""
         private const val EXTRACT_READER_SCRIPT =
@@ -1007,7 +1009,7 @@ class MainActivity : AppCompatActivity() {
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = if (isEphemeral) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
@@ -1330,7 +1332,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY)) {
                     callback.backToSafety(true)
-                } else {
+                } else if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_SHOW_INTERSTITIAL)) {
                     callback.showInterstitial(true)
                 }
             }
@@ -1477,12 +1479,15 @@ class MainActivity : AppCompatActivity() {
 
             private fun injectPrivacyControls(view: WebView?) {
                 if (view == null) return
-                val script = if (platformManager.isAutoDismissCookieBannersEnabled()) {
-                    "$PRIVACY_INJECTION_SCRIPT\n$ZOOM_UNLOCK_SCRIPT\n$COOKIE_BANNER_DISMISS_SCRIPT"
-                } else {
-                    "$PRIVACY_INJECTION_SCRIPT\n$ZOOM_UNLOCK_SCRIPT"
+                val sb = StringBuilder(PRIVACY_INJECTION_SCRIPT)
+                sb.append('\n').append(ZOOM_UNLOCK_SCRIPT)
+                if (platformManager.isWebRtcBlockEnabled()) {
+                    sb.append('\n').append(WEBRTC_BLOCK_SCRIPT)
                 }
-                view.evaluateJavascript(script, null)
+                if (platformManager.isAutoDismissCookieBannersEnabled()) {
+                    sb.append('\n').append(COOKIE_BANNER_DISMISS_SCRIPT)
+                }
+                view.evaluateJavascript(sb.toString(), null)
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -2227,6 +2232,16 @@ class MainActivity : AppCompatActivity() {
             if (isChecked) {
                 for (tab in tabManager.tabs) {
                     tab.webView.evaluateJavascript(COOKIE_BANNER_DISMISS_SCRIPT, null)
+                }
+            }
+        }
+
+        sheetBinding.switchWebRtcBlock.isChecked = platformManager.isWebRtcBlockEnabled()
+        sheetBinding.switchWebRtcBlock.setOnCheckedChangeListener { _, isChecked ->
+            platformManager.setWebRtcBlockEnabled(isChecked)
+            if (isChecked) {
+                for (tab in tabManager.tabs) {
+                    tab.webView.evaluateJavascript(WEBRTC_BLOCK_SCRIPT, null)
                 }
             }
         }
@@ -3515,7 +3530,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY)) {
                     callback.backToSafety(true)
-                } else {
+                } else if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_RESPONSE_SHOW_INTERSTITIAL)) {
                     callback.showInterstitial(true)
                 }
             }

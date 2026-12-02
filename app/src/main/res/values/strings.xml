@@ -184,4 +184,6 @@
     <string name="desc_text_zoom">Adjust text scaling on loaded webpages (%d%%)</string>
     <string name="label_dismiss_cookie_banners">Auto-Dismiss Cookie Banners</string>
     <string name="desc_dismiss_cookie_banners">Automatically block and hide cookie consent popups</string>
+    <string name="label_webrtc_block">Block WebRTC IP Leaks</string>
+    <string name="desc_webrtc_block">Neutralize RTCPeerConnection &amp; media device enumeration to protect VPN IP</string>
 </resources>

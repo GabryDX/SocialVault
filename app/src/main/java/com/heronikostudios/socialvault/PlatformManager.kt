@@ -35,6 +35,7 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedDynamicColor: Boolean = true
     @Volatile private var cachedTextZoom: Int = 100
     @Volatile private var cachedAutoDismissCookieBanners: Boolean = true
+    @Volatile private var cachedWebRtcBlock: Boolean = true
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
     @Volatile private var cachedCobaltUrl: String = DEFAULT_COBALT_INSTANCE
 
@@ -59,6 +60,7 @@ class PlatformManager(private val context: Context) {
         cachedDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         cachedTextZoom = prefs.getInt(KEY_TEXT_ZOOM, 100).coerceIn(50, 200)
         cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, true)
+        cachedWebRtcBlock = prefs.getBoolean(KEY_WEBRTC_BLOCK, true)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
         TrackerBlocker.setCustomTrackerDomains(cachedCustomTrackers)
         cachedCobaltUrl = prefs.getString(KEY_COBALT_INSTANCE, DEFAULT_COBALT_INSTANCE)
@@ -87,6 +89,7 @@ class PlatformManager(private val context: Context) {
         private const val KEY_DYNAMIC_COLOR = "pref_dynamic_color"
         private const val KEY_TEXT_ZOOM = "pref_text_zoom"
         private const val KEY_AUTO_DISMISS_COOKIE_BANNERS = "pref_auto_dismiss_cookie_banners"
+        private const val KEY_WEBRTC_BLOCK = "pref_webrtc_block"
         private const val KEY_CUSTOM_TRACKERS = "pref_custom_trackers"
         private const val KEY_COBALT_INSTANCE = "pref_cobalt_instance"
         const val DEFAULT_COBALT_INSTANCE = "https://cobalt.tools"
@@ -621,6 +624,13 @@ class PlatformManager(private val context: Context) {
     fun setAutoDismissCookieBannersEnabled(enabled: Boolean) {
         cachedAutoDismissCookieBanners = enabled
         prefs.edit { putBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, enabled) }
+    }
+
+    fun isWebRtcBlockEnabled(): Boolean = cachedWebRtcBlock
+
+    fun setWebRtcBlockEnabled(enabled: Boolean) {
+        cachedWebRtcBlock = enabled
+        prefs.edit { putBoolean(KEY_WEBRTC_BLOCK, enabled) }
     }
 
     fun getCustomTrackers(): Set<String> = cachedCustomTrackers
