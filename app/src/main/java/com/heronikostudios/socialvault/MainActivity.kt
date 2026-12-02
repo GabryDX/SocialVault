@@ -1141,16 +1141,25 @@ class MainActivity : AppCompatActivity() {
                 return@setOnLongClickListener true
             }
 
+            if (result?.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
+                return@setOnLongClickListener false
+            }
+
             // Fallback for modern sites with overlay divs / touch blockers:
-            // Query elements at touch point directly using elementsFromPoint(cssX, cssY)
+            // Query elements at touch point directly using elementsFromPoint(cssX, cssY),
+            // but return false so native WebView text selection remains functional.
             val density = resources.displayMetrics.density
             val cssX = (lastTouchX / density).toInt()
             val cssY = (lastTouchY / density).toInt()
             val js = """
                 (function(x, y) {
                     try {
+                        var sel = window.getSelection ? window.getSelection().toString().trim() : '';
+                        if (sel.length > 0) return null;
                         var elements = document.elementsFromPoint(x, y);
                         if (!elements || elements.length === 0) return null;
+                        var textTags = ['P', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'A', 'CODE', 'PRE', 'LI', 'BLOCKQUOTE', 'EM', 'STRONG', 'B', 'I', 'INPUT', 'TEXTAREA', 'LABEL'];
+                        if (textTags.indexOf(elements[0].tagName.toUpperCase()) !== -1) return null;
                         for (var i = 0; i < elements.length; i++) {
                             var el = elements[i];
                             var tag = el.tagName.toUpperCase();
@@ -1221,7 +1230,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            true
+            false
         }
 
         webView.webChromeClient = object : WebChromeClient() {
