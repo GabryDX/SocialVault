@@ -121,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var isFullScreenMode: Boolean = false
     private var activeFavouritesSheetRefresh: (() -> Unit)? = null
+    @Volatile private var innerContainerCanScrollUp: Boolean = false
 
     private val exportFavouritesLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -866,7 +867,11 @@ class MainActivity : AppCompatActivity() {
         }
         binding.swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             val webView = tabManager.activeTab?.webView
-            webView != null && webView.scrollY > 0
+            webView != null && (
+                webView.scrollY > 0 ||
+                    webView.canScrollVertically(-1) ||
+                    innerContainerCanScrollUp
+                )
         }
     }
 
@@ -1081,10 +1086,44 @@ class MainActivity : AppCompatActivity() {
 
         var lastTouchX = 0f
         var lastTouchY = 0f
-        webView.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_DOWN) {
-                lastTouchX = event.x
-                lastTouchY = event.y
+        webView.setOnTouchListener { v, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastTouchX = event.x
+                    lastTouchY = event.y
+                    innerContainerCanScrollUp = false
+                    val wv = v as? WebView
+                    if (wv != null && wv.scrollY == 0) {
+                        val density = resources.displayMetrics.density
+                        val cssX = (event.x / density).toInt()
+                        val cssY = (event.y / density).toInt()
+                        val scrollCheckJs = """
+                            (function(x, y) {
+                                try {
+                                    var el = document.elementFromPoint(x, y);
+                                    while (el && el !== document.documentElement) {
+                                        if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight) {
+                                            var ov = window.getComputedStyle(el).overflowY;
+                                            if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') return '1';
+                                        }
+                                        el = el.parentElement;
+                                    }
+                                    var se = document.scrollingElement || document.documentElement;
+                                    if (se && se.scrollTop > 0) return '1';
+                                } catch(e) {}
+                                return '0';
+                            })($cssX, $cssY);
+                        """.trimIndent()
+                        wv.evaluateJavascript(scrollCheckJs) { res ->
+                            if (res?.contains("1") == true) {
+                                innerContainerCanScrollUp = true
+                            }
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    innerContainerCanScrollUp = false
+                }
             }
             false
         }
