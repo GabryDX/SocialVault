@@ -5,7 +5,7 @@
 **Repository:** `https://github.com/GabryDX/SocialVault`  
 **Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 108/108 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 109/109 Unit Tests Passing)**  
 
 ---
 
@@ -310,7 +310,7 @@ The security configuration and unit assertions were verified using the project b
 ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (108 Tests / 14 Suites)
+### Complete Test Suite Execution Output (109 Tests / 14 Suites)
 
 ```
 <testsuite name="com.heronikostudios.socialvault.DeepLinkHelperTest" tests="5" skipped="0" failures="0" errors="0">
@@ -367,6 +367,7 @@ The security configuration and unit assertions were verified using the project b
 <testsuite name="com.heronikostudios.socialvault.ImageExtractorHelperTest" tests="11" skipped="0" failures="0" errors="0">
   <testcase name="testParseExtractedImages_replacesLowerResolutionWithMaster"/>
   <testcase name="testGenerateStoryFileName"/>
+  <testcase name="testParseActiveMedia_dashVideoAndAudio"/>
   <testcase name="testParseActiveMedia_validVideoAndImage"/>
   <testcase name="testGenerateSafeFileName_instagramCarouselAndSingle"/>
   <testcase name="testParseExtractedImages_validJson"/>
@@ -456,7 +457,7 @@ The security configuration and unit assertions were verified using the project b
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **108/108 Tests Passing (100%)**
+- **Unit Test Coverage:** **109/109 Tests Passing (100%)**
 
 ---
 
