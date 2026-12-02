@@ -34,7 +34,7 @@ class PlatformManager(private val context: Context) {
     @Volatile private var cachedBackgroundAudio: Boolean = false
     @Volatile private var cachedDynamicColor: Boolean = true
     @Volatile private var cachedTextZoom: Int = 100
-    @Volatile private var cachedAutoDismissCookieBanners: Boolean = true
+    @Volatile private var cachedAutoDismissCookieBanners: Boolean = false
     @Volatile private var cachedWebRtcBlock: Boolean = true
     @Volatile private var cachedClipboardProtection: Boolean = false
     @Volatile private var cachedCustomTrackers: Set<String> = emptySet()
@@ -60,7 +60,7 @@ class PlatformManager(private val context: Context) {
         cachedBackgroundAudio = prefs.getBoolean(KEY_BACKGROUND_AUDIO, false)
         cachedDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         cachedTextZoom = prefs.getInt(KEY_TEXT_ZOOM, 100).coerceIn(50, 200)
-        cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, true)
+        cachedAutoDismissCookieBanners = prefs.getBoolean(KEY_AUTO_DISMISS_COOKIE_BANNERS, false)
         cachedWebRtcBlock = prefs.getBoolean(KEY_WEBRTC_BLOCK, true)
         cachedClipboardProtection = prefs.getBoolean(KEY_CLIPBOARD_PROTECTION, false)
         cachedCustomTrackers = prefs.getStringSet(KEY_CUSTOM_TRACKERS, emptySet())?.toSet() ?: emptySet()
