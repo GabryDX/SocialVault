@@ -1349,6 +1349,12 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
+                // Allow embedded HTTPS subframes (e.g. CAPTCHA, DataDome, Turnstile, OTP/auth iframes)
+                // to load inside the page when not triggered by a user tap; trackers remain blocked in shouldInterceptRequest.
+                if (!request.isForMainFrame && !request.hasGesture() && scheme == "https") {
+                    return false
+                }
+
                 // If it is an allowed web URL within the platform sandbox, continue loading in WebView (upgrading HTTP to HTTPS)
                 if ((scheme == "http" || scheme == "https") && platform.isDomainAllowed(url)) {
                     if (scheme == "http") {
