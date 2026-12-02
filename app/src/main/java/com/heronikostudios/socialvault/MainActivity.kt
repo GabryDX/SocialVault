@@ -584,14 +584,6 @@ class MainActivity : AppCompatActivity() {
             popup.menu.findItem(R.id.menu_copy_link)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_qr_code)?.isVisible = isTabOpen
             popup.menu.findItem(R.id.menu_open_in_browser)?.isVisible = isTabOpen
-            popup.menu.findItem(R.id.menu_strip_metadata)?.isChecked =
-                platformManager.isStripMetadataEnabled()
-            popup.menu.findItem(R.id.menu_polish_urls)?.isChecked =
-                platformManager.isPolishUrlsEnabled()
-            popup.menu.findItem(R.id.menu_block_trackers)?.isChecked =
-                platformManager.isBlockTrackersEnabled()
-            popup.menu.findItem(R.id.menu_secure_screen)?.isChecked =
-                platformManager.isSecureScreenEnabled()
             popup.menu.findItem(R.id.menu_full_screen)?.apply {
                 isChecked = if (isTabOpen) isFullScreenMode else platformManager.isFullScreenEnabled()
             }
@@ -641,39 +633,6 @@ class MainActivity : AppCompatActivity() {
                     }
                     R.id.menu_open_url -> {
                         showOpenUrlDialog()
-                        true
-                    }
-                    R.id.menu_strip_metadata -> {
-                        val newState = !platformManager.isStripMetadataEnabled()
-                        platformManager.setStripMetadataEnabled(newState)
-                        item.isChecked = newState
-                        val status = if (newState) "enabled (default)" else "disabled"
-                        Toast.makeText(this, "Metadata stripping $status", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    R.id.menu_polish_urls -> {
-                        val newState = !platformManager.isPolishUrlsEnabled()
-                        platformManager.setPolishUrlsEnabled(newState)
-                        item.isChecked = newState
-                        val status = if (newState) "enabled (default)" else "disabled"
-                        Toast.makeText(this, "URL polishing $status", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    R.id.menu_block_trackers -> {
-                        val newState = !platformManager.isBlockTrackersEnabled()
-                        platformManager.setBlockTrackersEnabled(newState)
-                        item.isChecked = newState
-                        val msg = if (newState) getString(R.string.toast_trackers_enabled) else getString(R.string.toast_trackers_disabled)
-                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    R.id.menu_secure_screen -> {
-                        val newState = !platformManager.isSecureScreenEnabled()
-                        platformManager.setSecureScreenEnabled(newState)
-                        item.isChecked = newState
-                        applySecureScreenMode(newState)
-                        val msg = if (newState) getString(R.string.toast_secure_screen_enabled) else getString(R.string.toast_secure_screen_disabled)
-                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                         true
                     }
                     R.id.menu_full_screen -> {
