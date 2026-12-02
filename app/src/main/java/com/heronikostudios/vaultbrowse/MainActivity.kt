@@ -2794,8 +2794,30 @@ class MainActivity : AppCompatActivity() {
             sheetBinding.ivVideoArrow.visibility = View.INVISIBLE
         }
 
-        // Configure Image Option (direct image if present, or extract frame from active video)
-        if (activeMedia.hasImage && !activeMedia.imageUrl.isNullOrBlank()) {
+        // Configure Image Option (extract frame directly from video when active media is a video,
+        // avoiding preloaded/adjacent story thumbnails; otherwise download the detected photo)
+        if (activeMedia.hasVideo && !activeMedia.videoUrl.isNullOrBlank()) {
+            sheetBinding.cardDownloadImage.isEnabled = true
+            sheetBinding.cardDownloadImage.alpha = 1.0f
+            sheetBinding.tvImageSubtitle.text = getString(R.string.desc_extract_video_frame)
+            sheetBinding.cardDownloadImage.setOnClickListener {
+                dialog.dismiss()
+                val filename = if (isInstagram) {
+                    ImageExtractorHelper.generateStoryFileName("instagram", isVideo = false, ext = "jpg")
+                } else {
+                    val prefix = platform?.name?.replace(" ", "") ?: "Media"
+                    "${prefix}_photo_${System.currentTimeMillis()}.jpg"
+                }
+                Toast.makeText(this, R.string.toast_downloading_story_photo, Toast.LENGTH_SHORT).show()
+                DownloadHelper.extractAndSaveVideoFrame(
+                    context = this,
+                    videoUrl = activeMedia.videoUrl,
+                    userAgent = userAgent,
+                    cookieManager = cookieManager,
+                    customFileName = filename
+                )
+            }
+        } else if (activeMedia.hasImage && !activeMedia.imageUrl.isNullOrBlank()) {
             sheetBinding.cardDownloadImage.isEnabled = true
             sheetBinding.cardDownloadImage.alpha = 1.0f
             sheetBinding.tvImageSubtitle.text = getString(R.string.desc_download_story_photo)
@@ -2813,27 +2835,6 @@ class MainActivity : AppCompatActivity() {
                 DownloadHelper.downloadFile(
                     context = this,
                     url = activeMedia.imageUrl,
-                    userAgent = userAgent,
-                    cookieManager = cookieManager,
-                    customFileName = filename
-                )
-            }
-        } else if (activeMedia.hasVideo && !activeMedia.videoUrl.isNullOrBlank()) {
-            sheetBinding.cardDownloadImage.isEnabled = true
-            sheetBinding.cardDownloadImage.alpha = 1.0f
-            sheetBinding.tvImageSubtitle.text = getString(R.string.desc_extract_video_frame)
-            sheetBinding.cardDownloadImage.setOnClickListener {
-                dialog.dismiss()
-                val filename = if (isInstagram) {
-                    ImageExtractorHelper.generateStoryFileName("instagram", isVideo = false, ext = "jpg")
-                } else {
-                    val prefix = platform?.name?.replace(" ", "") ?: "Media"
-                    "${prefix}_photo_${System.currentTimeMillis()}.jpg"
-                }
-                Toast.makeText(this, R.string.toast_downloading_story_photo, Toast.LENGTH_SHORT).show()
-                DownloadHelper.extractAndSaveVideoFrame(
-                    context = this,
-                    videoUrl = activeMedia.videoUrl,
                     userAgent = userAgent,
                     cookieManager = cookieManager,
                     customFileName = filename
