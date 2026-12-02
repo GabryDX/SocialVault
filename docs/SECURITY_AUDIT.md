@@ -5,7 +5,7 @@
 **Repository:** `https://github.com/GabryDX/SocialVault`  
 **Audit Date:** November 29, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
-**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 109/109 Unit Tests Passing)**  
+**Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 111/111 Unit Tests Passing)**  
 
 ---
 
@@ -33,6 +33,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 * **Unconditional Hardware Sensor Denial & Motion Shield:** Explicit defense-in-depth: web geolocation requests (`onGeolocationPermissionsShowPrompt`) and device permission prompts (`onPermissionRequest`) are unconditionally rejected. DOM-level sensor interfaces (`DeviceOrientationEvent`, `DeviceMotionEvent`, `Accelerometer`, `Gyroscope`, `Magnetometer`, `AmbientLightSensor`) are neutralized via script injection to block motion fingerprinting and side-channel telemetry.
 * **WebRTC IP Leak & Device Enumeration Shield:** Optional Settings toggle (enabled by default) neutralizes `RTCPeerConnection`, `webkitRTCPeerConnection`, `mozRTCPeerConnection`, `RTCDataChannel`, and `navigator.mediaDevices.enumerateDevices()` to protect VPN IP addresses and hardware device IDs.
 * **No-Cache Ephemeral Burner Mode:** Burner containers enforce `WebSettings.LOAD_NO_CACHE` in addition to post-close profile shredding.
+* **Clipboard Auto-Clear & Sensitive Copy Protection:** Optional Settings toggle (disabled by default) flags copied items with `ClipDescription.EXTRA_IS_SENSITIVE` (Android 13+) and automatically clears matching clipboard entries after 60 seconds.
 * **Deep Link Extraction & Proprietary Scheme Sanitization:** `DeepLinkHelper` automatically extracts embedded HTTP/HTTPS destinations from custom app schemes (such as `aliexpress://goto?url=...` or intent fallback URLs). Safely consumes unknown app schemes without network escalation, preventing Chromium `net::ERR_UNKNOWN_URL_SCHEME` errors.
 * **Scoped Downloads & Path Traversal Sanitization:** All downloaded filenames are sanitized via `sanitizeFileName` and `resolveFileName`, stripping path traversal sequences (`../`), illegal filesystem characters, and resolving accurate MIME types and extensions. Downloads target public `Environment.DIRECTORY_DOWNLOADS` via Android system `DownloadManager` with zero shared storage permissions on Android 10+.
 * **In-App Cobalt Sandbox:** Provides an isolated in-app bottom sheet loading an open-source Cobalt instance (`cobalt.tools`) for media downloads without exposing browsing contexts or redirecting to unvetted external browsers.
@@ -312,9 +313,13 @@ The security configuration and unit assertions were verified using the project b
 ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-### Complete Test Suite Execution Output (109 Tests / 14 Suites)
+### Complete Test Suite Execution Output (111 Tests / 15 Suites)
 
 ```
+<testsuite name="com.heronikostudios.socialvault.ClipboardHelperTest" tests="2" skipped="0" failures="0" errors="0">
+  <testcase name="autoClearDelay_isSixtySeconds"/>
+  <testcase name="shouldClearClip_matchesOnlyIdenticalNonEmptyText"/>
+</testsuite>
 <testsuite name="com.heronikostudios.socialvault.DeepLinkHelperTest" tests="5" skipped="0" failures="0" errors="0">
   <testcase name="extractEmbeddedWebUrl_aliexpressGotoWithUrlParam"/>
   <testcase name="extractEmbeddedWebUrl_targetUrlParam"/>
@@ -459,7 +464,7 @@ The security configuration and unit assertions were verified using the project b
 - **SARIF Results:** `app/build/reports/lint-results-debug.sarif`
 - **Security Vulnerabilities:** **0**
 - **Correctness Warnings:** **0**
-- **Unit Test Coverage:** **109/109 Tests Passing (100%)**
+- **Unit Test Coverage:** **111/111 Tests Passing (100%)**
 
 ---
 
