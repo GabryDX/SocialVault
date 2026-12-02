@@ -53,7 +53,8 @@ An audit of `releaseRuntimeClasspath` and compile-time dependencies was conducte
 | `com.google.android.material:material` | `1.14.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.swiperefreshlayout:swiperefreshlayout` | `1.2.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.core:core-splashscreen` | `1.2.0` | Apache 2.0 | Permissive FOSS |
-| `androidx.webkit:webkit` | `1.17.0` | Apache 2.0 | Permissive FOSS |
+| `androidx.webkit:webkit` | `1.18.0` | Apache 2.0 | Permissive FOSS |
+| `androidx.exifinterface:exifinterface` | `1.4.0` | Apache 2.0 | Permissive FOSS (EXIF Parsing & Stripping) |
 | `androidx.recyclerview:recyclerview` | `1.2.1` | Apache 2.0 | Permissive FOSS |
 | `androidx.activity:activity` | `1.8.0` | Apache 2.0 | Permissive FOSS |
 | `androidx.fragment:fragment` | `1.5.4` | Apache 2.0 | Permissive FOSS |

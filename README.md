@@ -49,7 +49,7 @@ SocialVault starts with a clean slate by default, allowing you to curate only th
 ### ⚙️ Unified Settings Dashboard
 A centralized, Material 3 settings sheet organizes all customization and privacy toggles into five clean categories:
 - **Appearance & Browsing**: Web Dark Mode, Desktop Site default preference, and Full Screen mode.
-- **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Biometric Vault Lock, Auto-Wipe on Tab Close, Confirm External Links, and Custom Tracker Blocklist editor.
+- **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Auto-Dismiss Cookie Banners, WebRTC IP Leak Shield, Biometric Vault Lock, Auto-Wipe on Tab Close, Confirm External Links, and Custom Tracker Blocklist editor.
 - **Performance & Storage**: Background Tab Sleeping, Chromium Engine Pre-warming, Automatic Cache Hygiene, manual Clear All Platform Caches, and nuclear Wipe All Data.
 - **Media Downloader**: Configurable Cobalt API instance URL (defaulting to `https://cobalt.tools`) with quick Reset Default and validation.
 - **About SocialVault**: App version, license, and sandboxed architecture details.
