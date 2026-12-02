@@ -5,7 +5,7 @@ import android.view.View
 class TabManager {
 
     private val _tabs = mutableListOf<Tab>()
-    val tabs: List<Tab> get() = _tabs
+    val tabs: List<Tab> get() = _tabs.toList()
 
     var activeTab: Tab? = null
         private set

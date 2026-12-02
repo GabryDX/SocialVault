@@ -876,7 +876,7 @@ class MainActivity : AppCompatActivity() {
             updateNavButtons()
         }
         tabManager.onTabClosedListener = { tab ->
-            if (platformManager.isWipeOnTabCloseEnabled()) {
+            if (!tab.isEphemeral && platformManager.isWipeOnTabCloseEnabled()) {
                 PlatformStorageManager.wipeDataForPlatform(this, tab.platform)
             }
         }
@@ -2066,17 +2066,15 @@ class MainActivity : AppCompatActivity() {
         lateinit var tabAdapter: TabAdapter
 
         tabAdapter = TabAdapter(
-            tabs = tabManager.tabs,
+            initialTabs = tabManager.tabs,
             activeTabId = tabManager.activeTab?.id,
             onTabClick = { tab ->
                 switchToTab(tab)
                 dialog.dismiss()
             },
             onTabClose = { tab ->
-                val closedTab = tabManager.closeTab(tab.id)
-                if (closedTab != null) {
-                    binding.webViewHolder.removeView(closedTab.webView)
-                }
+                val closedTab = tabManager.closeTab(tab.id) ?: return@TabAdapter
+                binding.webViewHolder.removeView(closedTab.webView)
                 if (tabManager.count == 0) {
                     dialog.dismiss()
                     showDashboard()

@@ -1,6 +1,8 @@
 package com.heronikostudios.socialvault
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -33,24 +35,28 @@ object PlatformStorageManager {
 
     /**
      * Permanently purges an ephemeral profile container and its storage from disk.
+     * Clears cookies and web storage immediately, then defers ProfileStore deletion
+     * so Chromium finishes tearing down the destroyed WebView's profile references.
      */
     @UiThread
     fun destroyEphemeralProfile(profileName: String) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profileStore = ProfileStore.getInstance()
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
+        val profileStore = ProfileStore.getInstance()
+        try {
+            if (!profileStore.allProfileNames.contains(profileName)) return
+            val profile = profileStore.getOrCreateProfile(profileName)
+            profile.cookieManager.removeAllCookies(null)
+            profile.cookieManager.flush()
+            profile.webStorage.deleteAllData()
+        } catch (_: Throwable) {}
+
+        Handler(Looper.getMainLooper()).postDelayed({
             try {
                 if (profileStore.allProfileNames.contains(profileName)) {
                     profileStore.deleteProfile(profileName)
                 }
-            } catch (_: Exception) {
-                try {
-                    val profile = profileStore.getOrCreateProfile(profileName)
-                    profile.cookieManager.removeAllCookies(null)
-                    profile.cookieManager.flush()
-                    profile.webStorage.deleteAllData()
-                } catch (_: Exception) {}
-            }
-        }
+            } catch (_: Throwable) {}
+        }, 500L)
     }
 
     /**
