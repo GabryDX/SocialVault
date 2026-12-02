@@ -490,11 +490,13 @@ object ImageExtractorHelper {
                 // THE PAGE BELOW!
                 // ==============================================================
                 if (isStoryPage || storyViewer) {
-                    // 1. Try React Fiber on the storyViewer or its elements
-                    var fiberNodes = [storyViewer];
-                    if (storyViewer && storyViewer.querySelectorAll) {
-                        var subNodes = storyViewer.querySelectorAll('section, div, video, img');
-                        for (var sn = 0; sn < Math.min(subNodes.length, 30); sn++) {
+                    // 1. Try React Fiber on the storyViewer and visible story media nodes
+                    var fiberNodes = [];
+                    if (storyViewer) fiberNodes.push(storyViewer);
+                    var fiberRoot = storyViewer || document;
+                    if (fiberRoot && fiberRoot.querySelectorAll) {
+                        var subNodes = fiberRoot.querySelectorAll('video, img, section, [role="dialog"], div');
+                        for (var sn = 0; sn < Math.min(subNodes.length, 40); sn++) {
                             fiberNodes.push(subNodes[sn]);
                         }
                     }
@@ -511,7 +513,7 @@ object ImageExtractorHelper {
                         while (curr && depth < 25) {
                             var props = curr.memoizedProps;
                             if (props) {
-                                var itm = props.item || props.story || props.media;
+                                var itm = props.item || props.story || props.media || props.storyItem || props.currentStory || props.mediaItem || props.node;
                                 if (itm) {
                                     var ext = extractMediaFromItem(itm);
                                     if (ext) {
@@ -538,13 +540,19 @@ object ImageExtractorHelper {
                         if (videoUrl && imageUrl) break;
                     }
 
-                    // 2. Search DOM inside storyViewer ONLY
-                    if (storyViewer) {
-                        // Check for video inside storyViewer
+                    // 2. Search DOM inside storyViewer (or visible viewport media if storyViewer container wasn't matched)
+                    var domRoot = storyViewer || (isStoryPage ? document : null);
+                    if (domRoot) {
+                        var winW = window.innerWidth || document.documentElement.clientWidth || 360;
+                        var winH = window.innerHeight || document.documentElement.clientHeight || 640;
                         if (!videoUrl) {
-                            var storyVideos = storyViewer.querySelectorAll('video');
+                            var storyVideos = domRoot.querySelectorAll('video');
                             for (var sv = 0; sv < storyVideos.length; sv++) {
                                 var sVid = storyVideos[sv];
+                                if (!storyViewer) {
+                                    var vr = sVid.getBoundingClientRect();
+                                    if (vr.width < 120 || vr.height < 150 || vr.bottom <= 0 || vr.top >= winH || vr.right <= 0 || vr.left >= winW) continue;
+                                }
                                 var vUrl = clean(sVid.currentSrc || sVid.src);
                                 if (vUrl && vUrl.indexOf('blob:') === -1) videoUrl = vUrl;
                                 var sSource = sVid.querySelector('source[src]');
@@ -560,14 +568,17 @@ object ImageExtractorHelper {
                             }
                         }
 
-                        // Check for image inside storyViewer
                         if (!imageUrl) {
-                            var storyImgs = storyViewer.querySelectorAll('img');
+                            var storyImgs = domRoot.querySelectorAll('img');
                             var bestStoryArea = 0;
                             for (var si = 0; si < storyImgs.length; si++) {
                                 var sImg = storyImgs[si];
-                                var sW = sImg.offsetWidth || sImg.naturalWidth || 0;
-                                var sH = sImg.offsetHeight || sImg.naturalHeight || 0;
+                                var rImg = sImg.getBoundingClientRect ? sImg.getBoundingClientRect() : null;
+                                var sW = (rImg && rImg.width) || sImg.offsetWidth || sImg.naturalWidth || 0;
+                                var sH = (rImg && rImg.height) || sImg.offsetHeight || sImg.naturalHeight || 0;
+                                if (!storyViewer && rImg) {
+                                    if (rImg.width < 120 || rImg.height < 150 || rImg.bottom <= 0 || rImg.top >= winH || rImg.right <= 0 || rImg.left >= winW) continue;
+                                }
                                 var candSrc = getBestFromSrcset(sImg.srcset) || sImg.currentSrc || sImg.src;
                                 var cleaned = clean(candSrc);
                                 if (!cleaned || isAvatar(cleaned, sImg)) continue;
@@ -580,19 +591,21 @@ object ImageExtractorHelper {
                         }
                     }
 
-                    // 3. Performance Resource Timing for active story media loaded recently
+                    // 3. Performance Resource Timing for active story media loaded recently (supports fbcdn.net & cdninstagram.com)
                     if ((!imageUrl || !videoUrl) && window.performance && performance.getEntriesByType) {
                         var entries = performance.getEntriesByType('resource');
                         var now = performance.now();
                         for (var re = entries.length - 1; re >= 0; re--) {
                             var res = entries[re];
-                            if ((now - res.responseEnd) > 30000) continue;
+                            if ((now - res.responseEnd) > 120000) continue;
                             var resName = res.name || '';
-                            if (!imageUrl && resName.indexOf('.fbcdn.net') !== -1 && resName.indexOf('t51.2885-15') !== -1 && !isAvatar(resName, null)) {
+                            var isIgCdn = resName.indexOf('.fbcdn.net') !== -1 || resName.indexOf('.cdninstagram.com') !== -1;
+                            if (!isIgCdn) continue;
+                            if (!imageUrl && (resName.indexOf('/v/t51.') !== -1 || resName.indexOf('t51.') !== -1 || resName.indexOf('.jpg') !== -1 || resName.indexOf('.webp') !== -1) && !isAvatar(resName, null)) {
                                 var cRes = clean(resName);
                                 if (cRes && !isAvatar(cRes, null)) imageUrl = cRes;
                             }
-                            if (!videoUrl && resName.indexOf('.fbcdn.net') !== -1 && (resName.indexOf('.mp4') !== -1 || resName.indexOf('t50.2886-16') !== -1)) {
+                            if (!videoUrl && (resName.indexOf('.mp4') !== -1 || resName.indexOf('/v/t50.') !== -1 || resName.indexOf('t50.') !== -1 || resName.indexOf('mime=video') !== -1)) {
                                 var cVid = clean(resName);
                                 if (cVid) videoUrl = cVid;
                             }

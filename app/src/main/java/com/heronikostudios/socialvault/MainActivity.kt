@@ -1090,6 +1090,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.setOnLongClickListener { v ->
+            val currentUrl = webView.url ?: ""
+            if (currentUrl.contains("/stories/")) {
+                detectAndDownloadActiveMedia(webView, platform)
+                return@setOnLongClickListener true
+            }
+
             val result = (v as? WebView)?.hitTestResult
             val extra = result?.extra
             val handled = when (result?.type) {
@@ -1133,13 +1139,6 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (handled) return@setOnLongClickListener true
-
-            val currentUrl = webView.url ?: ""
-            val isStory = currentUrl.contains("/stories/")
-            if (isStory) {
-                detectAndDownloadActiveMedia(webView, platform)
-                return@setOnLongClickListener true
-            }
 
             if (result?.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
                 return@setOnLongClickListener false
@@ -2713,7 +2712,7 @@ class MainActivity : AppCompatActivity() {
             if (activeMedia != null && (activeMedia.hasVideo || activeMedia.hasImage)) {
                 showStoryDownloadSheet(activeMedia, platform, webView)
             } else {
-                extractAndDownloadImages(webView)
+                extractAndDownloadPageImages(webView)
             }
         }
     }
@@ -2798,7 +2797,7 @@ class MainActivity : AppCompatActivity() {
 
         sheetBinding.btnScanAllImages.setOnClickListener {
             dialog.dismiss()
-            extractAndDownloadImages(webView)
+            extractAndDownloadPageImages(webView)
         }
 
         dialog.show()
@@ -3000,6 +2999,11 @@ class MainActivity : AppCompatActivity() {
     private fun extractAndDownloadVideo(webView: WebView) {
         val currentTab = tabManager.activeTab
         val currentUrl = webView.url ?: currentTab?.currentUrl ?: ""
+        if (currentUrl.contains("/stories/")) {
+            detectAndDownloadActiveMedia(webView, currentTab?.platform)
+            return
+        }
+
         val isYouTube = currentTab?.platform?.id == "youtube" ||
                 currentUrl.contains("youtube.com", ignoreCase = true) ||
                 currentUrl.contains("youtu.be", ignoreCase = true)
@@ -3127,6 +3131,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun extractAndDownloadImages(webView: WebView) {
+        val currentTab = tabManager.activeTab
+        val currentUrl = webView.url ?: currentTab?.currentUrl ?: ""
+        if (currentUrl.contains("/stories/")) {
+            detectAndDownloadActiveMedia(webView, currentTab?.platform)
+            return
+        }
+        extractAndDownloadPageImages(webView)
+    }
+
+    private fun extractAndDownloadPageImages(webView: WebView) {
         val currentTab = tabManager.activeTab
         val platform = currentTab?.platform
         Toast.makeText(this, R.string.toast_extracting_images, Toast.LENGTH_SHORT).show()
