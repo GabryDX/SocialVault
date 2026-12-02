@@ -1388,6 +1388,11 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
+                // Allow internal blank/blob documents used by SPAs, auth, and challenge iframes
+                if (scheme == "about" || scheme == "blob") {
+                    return false
+                }
+
                 // Allow embedded HTTPS subframes (e.g. CAPTCHA, DataDome, Turnstile, OTP/auth iframes)
                 // to load inside the page when not triggered by a user tap; trackers remain blocked in shouldInterceptRequest.
                 if (!request.isForMainFrame && !request.hasGesture() && scheme == "https") {
@@ -1640,7 +1645,8 @@ class MainActivity : AppCompatActivity() {
         if (enableDesktop) {
             webView.settings.userAgentString = DESKTOP_USER_AGENT
         } else {
-            webView.settings.userAgentString = null
+            val defaultUa = WebSettings.getDefaultUserAgent(this)
+            webView.settings.userAgentString = defaultUa.replace("; wv)", ")")
         }
         webView.settings.useWideViewPort = true
         webView.settings.loadWithOverviewMode = true
