@@ -2794,7 +2794,7 @@ class MainActivity : AppCompatActivity() {
             sheetBinding.ivVideoArrow.visibility = View.INVISIBLE
         }
 
-        // Configure Image Option
+        // Configure Image Option (direct image if present, or extract frame from active video)
         if (activeMedia.hasImage && !activeMedia.imageUrl.isNullOrBlank()) {
             sheetBinding.cardDownloadImage.isEnabled = true
             sheetBinding.cardDownloadImage.alpha = 1.0f
@@ -2813,6 +2813,27 @@ class MainActivity : AppCompatActivity() {
                 DownloadHelper.downloadFile(
                     context = this,
                     url = activeMedia.imageUrl,
+                    userAgent = userAgent,
+                    cookieManager = cookieManager,
+                    customFileName = filename
+                )
+            }
+        } else if (activeMedia.hasVideo && !activeMedia.videoUrl.isNullOrBlank()) {
+            sheetBinding.cardDownloadImage.isEnabled = true
+            sheetBinding.cardDownloadImage.alpha = 1.0f
+            sheetBinding.tvImageSubtitle.text = getString(R.string.desc_extract_video_frame)
+            sheetBinding.cardDownloadImage.setOnClickListener {
+                dialog.dismiss()
+                val filename = if (isInstagram) {
+                    ImageExtractorHelper.generateStoryFileName("instagram", isVideo = false, ext = "jpg")
+                } else {
+                    val prefix = platform?.name?.replace(" ", "") ?: "Media"
+                    "${prefix}_photo_${System.currentTimeMillis()}.jpg"
+                }
+                Toast.makeText(this, R.string.toast_downloading_story_photo, Toast.LENGTH_SHORT).show()
+                DownloadHelper.extractAndSaveVideoFrame(
+                    context = this,
+                    videoUrl = activeMedia.videoUrl,
                     userAgent = userAgent,
                     cookieManager = cookieManager,
                     customFileName = filename

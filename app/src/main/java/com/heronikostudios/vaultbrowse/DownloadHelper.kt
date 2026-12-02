@@ -6,9 +6,11 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Build
@@ -612,5 +614,88 @@ object DownloadHelper {
                 destFile.outputStream().use { out -> input.copyTo(out) }
             }
         }
+    }
+
+    /**
+     * Downloads a video stream temporarily, extracts a full-resolution keyframe using
+     * AOSP MediaMetadataRetriever, and saves it as a JPEG image to Downloads.
+     */
+    fun extractAndSaveVideoFrame(
+        context: Context,
+        videoUrl: String,
+        userAgent: String? = null,
+        cookieManager: CookieManager? = null,
+        customFileName: String? = null
+    ) {
+        val scheme = try { Uri.parse(videoUrl).scheme?.lowercase() } catch (_: Exception) { null }
+        if (scheme != "http" && scheme != "https") {
+            Toast.makeText(context, "Cannot extract frame: unsupported protocol", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val safeName = sanitizeFileName(customFileName ?: "frame_${System.currentTimeMillis()}.jpg")
+            .let { if (it.endsWith(".jpg", ignoreCase = true) || it.endsWith(".jpeg", ignoreCase = true)) it else "${it.substringBeforeLast('.')}.jpg" }
+        val appContext = context.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+
+        Thread {
+            val videoTemp = File(appContext.cacheDir, "sv_frame_${System.currentTimeMillis()}.mp4")
+            val retriever = MediaMetadataRetriever()
+            var frame: Bitmap? = null
+            try {
+                val reqBuilder = Request.Builder().url(videoUrl)
+                val cm = cookieManager ?: CookieManager.getInstance()
+                val cookies = cm.getCookie(videoUrl)
+                if (!cookies.isNullOrBlank()) {
+                    reqBuilder.header("Cookie", cookies)
+                }
+                if (!userAgent.isNullOrBlank()) {
+                    reqBuilder.header("User-Agent", userAgent)
+                }
+                httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                    if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+                    val body = resp.body ?: throw IllegalStateException("Empty body")
+                    videoTemp.outputStream().use { out -> body.byteStream().copyTo(out) }
+                }
+
+                retriever.setDataSource(videoTemp.absolutePath)
+                frame = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: retriever.frameAtTime
+                    ?: throw IllegalStateException("No video frame decoded")
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val contentValues = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = appContext.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                        ?: throw IllegalStateException("Failed to create MediaStore image entry")
+                    appContext.contentResolver.openOutputStream(uri)?.use { out ->
+                        frame.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                    } ?: throw IllegalStateException("Failed to open image output stream")
+                } else {
+                    @Suppress("DEPRECATION")
+                    val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    downloadsDir.mkdirs()
+                    val destFile = File(downloadsDir, safeName)
+                    destFile.outputStream().use { out ->
+                        frame.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                    }
+                }
+
+                mainHandler.post {
+                    Toast.makeText(appContext, "Saved $safeName to Downloads", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    Toast.makeText(appContext, "Frame extraction failed: ${e.message ?: "Unknown error"}", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                frame?.recycle()
+                try { retriever.release() } catch (_: Exception) {}
+                videoTemp.delete()
+            }
+        }.start()
     }
 }

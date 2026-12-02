@@ -188,4 +188,5 @@
     <string name="desc_webrtc_block">Neutralize RTCPeerConnection &amp; media device enumeration to protect VPN IP</string>
     <string name="label_clipboard_protection">Clipboard Auto-Clear &amp; Sensitive Mode</string>
     <string name="desc_clipboard_protection">Mask copied items from previews (Android 13+) and auto-clear clipboard after 60s</string>
+    <string name="desc_extract_video_frame">Extract high-res frame from this video</string>
 </resources>
