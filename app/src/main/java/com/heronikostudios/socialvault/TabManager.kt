@@ -1,11 +1,17 @@
 package com.heronikostudios.socialvault
 
 import android.view.View
+import android.webkit.WebView
+import java.util.concurrent.ConcurrentHashMap
 
 class TabManager {
 
     private val _tabs = mutableListOf<Tab>()
+    private val webViewMap = ConcurrentHashMap<WebView, Tab>()
     val tabs: List<Tab> get() = _tabs.toList()
+
+    fun findTabByWebView(webView: WebView?): Tab? =
+        if (webView != null) webViewMap[webView] else null
 
     var activeTab: Tab? = null
         private set
@@ -15,6 +21,7 @@ class TabManager {
 
     fun addTab(tab: Tab): Tab {
         _tabs.add(tab)
+        webViewMap[tab.webView] = tab
         selectTab(tab.id)
         onTabsChangedListener?.invoke()
         return tab
@@ -97,6 +104,7 @@ class TabManager {
         if (index == -1) return null
 
         val removed = _tabs.removeAt(index)
+        webViewMap.remove(removed.webView)
         removed.webView.apply {
             stopLoading()
             visibility = View.GONE
@@ -141,6 +149,7 @@ class TabManager {
             onTabClosedListener?.invoke(tab)
         }
         _tabs.clear()
+        webViewMap.clear()
         activeTab = null
         onTabsChangedListener?.invoke()
     }

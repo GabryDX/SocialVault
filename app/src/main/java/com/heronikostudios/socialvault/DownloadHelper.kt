@@ -29,6 +29,17 @@ import java.util.concurrent.TimeUnit
 
 object DownloadHelper {
 
+    private val ILLEGAL_CHARS_REGEX = Regex("[\\\\/:*?\"<>|]")
+    private val TWITTER_SIZE_SUFFIX_REGEX = Regex(":(large|orig|small|thumb|medium)$", RegexOption.IGNORE_CASE)
+
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
+    }
+
     fun downloadFile(
         context: Context,
         url: String,
@@ -213,7 +224,7 @@ object DownloadHelper {
     }
 
     fun sanitizeFileName(name: String): String {
-        val sanitized = name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val sanitized = name.replace(ILLEGAL_CHARS_REGEX, "_")
             .trim()
             .trimStart('.')
             .take(120)
@@ -300,7 +311,7 @@ object DownloadHelper {
 
         // 3. Check path extension (handling Twitter suffixes like :large, :orig)
         val cleanPath = url.substringBefore('?').substringBefore('#')
-            .replace(Regex(":(large|orig|small|thumb|medium)$", RegexOption.IGNORE_CASE), "")
+            .replace(TWITTER_SIZE_SUFFIX_REGEX, "")
         val extFromPath = cleanPath.substringAfterLast('.', "").lowercase()
         if (extFromPath.isNotBlank() && extFromPath.length in 2..5 && !extFromPath.contains('/')) {
             when (extFromPath) {
@@ -369,7 +380,7 @@ object DownloadHelper {
             val pathSegment = url.substringBefore('?').substringBefore('#')
                 .trimEnd('/')
                 .substringAfterLast('/')
-                .replace(Regex(":(large|orig|small|thumb|medium)$", RegexOption.IGNORE_CASE), "")
+                .replace(TWITTER_SIZE_SUFFIX_REGEX, "")
                 .substringBeforeLast('.')
             if (pathSegment.isNotBlank()) {
                 candidate = pathSegment
@@ -379,7 +390,7 @@ object DownloadHelper {
         var name = sanitizeFileName(candidate ?: "download_${System.currentTimeMillis()}")
 
         // Strip colon suffixes like :large, :orig from Twitter
-        name = name.replace(Regex(":(large|orig|small|thumb|medium)$", RegexOption.IGNORE_CASE), "")
+        name = name.replace(TWITTER_SIZE_SUFFIX_REGEX, "")
 
         // Fix .bin extension or missing extension
         if (name.endsWith(".bin", ignoreCase = true)) {
@@ -434,6 +445,13 @@ object DownloadHelper {
         cookieManager: CookieManager? = null,
         customFileName: String? = null
     ) {
+        val vScheme = try { Uri.parse(videoUrl).scheme?.lowercase() } catch (_: Exception) { null }
+        val aScheme = try { Uri.parse(audioUrl).scheme?.lowercase() } catch (_: Exception) { null }
+        if ((vScheme != "http" && vScheme != "https") || (aScheme != "http" && aScheme != "https")) {
+            downloadFile(context, videoUrl, userAgent, cookieManager = cookieManager, customFileName = customFileName)
+            return
+        }
+
         val safeName = sanitizeFileName(customFileName ?: "story_${System.currentTimeMillis()}.mp4")
             .let { if (it.endsWith(".mp4", ignoreCase = true)) it else "$it.mp4" }
         val appContext = context.applicationContext
@@ -447,12 +465,6 @@ object DownloadHelper {
             val muxedTemp = File(tempDir, "sv_mux_$stamp.mp4")
 
             try {
-                val client = OkHttpClient.Builder()
-                    .connectTimeout(15, TimeUnit.SECONDS)
-                    .readTimeout(30, TimeUnit.SECONDS)
-                    .followRedirects(true)
-                    .build()
-
                 fun fetchToFile(targetUrl: String, dest: File): Boolean {
                     val reqBuilder = Request.Builder().url(targetUrl)
                     val cm = cookieManager ?: CookieManager.getInstance()
@@ -463,7 +475,7 @@ object DownloadHelper {
                     if (!userAgent.isNullOrBlank()) {
                         reqBuilder.header("User-Agent", userAgent)
                     }
-                    client.newCall(reqBuilder.build()).execute().use { resp ->
+                    httpClient.newCall(reqBuilder.build()).execute().use { resp ->
                         if (!resp.isSuccessful) return false
                         val body = resp.body ?: return false
                         dest.outputStream().use { out ->
@@ -486,7 +498,7 @@ object DownloadHelper {
             } catch (_: Exception) {
                 mainHandler.post {
                     downloadFile(
-                        context = context,
+                        context = appContext,
                         url = videoUrl,
                         userAgent = userAgent,
                         cookieManager = cookieManager,

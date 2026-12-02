@@ -1454,7 +1454,7 @@ class MainActivity : AppCompatActivity() {
                 if (platformManager.isBlockTrackersEnabled()) {
                     val uri = request?.url
                     if (uri != null && TrackerBlocker.isTracker(uri, platform)) {
-                        val matchingTab = tabManager.tabs.find { it.webView == view }
+                        val matchingTab = tabManager.findTabByWebView(view)
                         matchingTab?.let { tab ->
                             tab.blockedTrackersCount.incrementAndGet()
                             uri.host?.let { tab.blockedDomains.add(it) }
@@ -1476,11 +1476,13 @@ class MainActivity : AppCompatActivity() {
             }
 
             private fun injectPrivacyControls(view: WebView?) {
-                view?.evaluateJavascript(PRIVACY_INJECTION_SCRIPT, null)
-                view?.evaluateJavascript(ZOOM_UNLOCK_SCRIPT, null)
-                if (platformManager.isAutoDismissCookieBannersEnabled()) {
-                    view?.evaluateJavascript(COOKIE_BANNER_DISMISS_SCRIPT, null)
+                if (view == null) return
+                val script = if (platformManager.isAutoDismissCookieBannersEnabled()) {
+                    "$PRIVACY_INJECTION_SCRIPT\n$ZOOM_UNLOCK_SCRIPT\n$COOKIE_BANNER_DISMISS_SCRIPT"
+                } else {
+                    "$PRIVACY_INJECTION_SCRIPT\n$ZOOM_UNLOCK_SCRIPT"
                 }
+                view.evaluateJavascript(script, null)
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {

@@ -39,6 +39,7 @@ private val WHITESPACE_REGEX = Regex("\\s+")
 private val TWEET_ID_REGEX = Regex("""(?:status|statuses)/(\d+)""", RegexOption.IGNORE_CASE)
 private val T_CO_REGEX = Regex("""(^|https?://|www\.)t\.co(/|$)""")
 private val NEWLINE_REGEX = Regex("[\\r\\n]+")
+private val VID_DIMS_REGEX = Regex("""/vid/(?:[a-zA-Z0-9_-]+/)?(\d+)x(\d+)/""")
 
 object TwitterStreamHelper {
 
@@ -179,7 +180,7 @@ object TwitterStreamHelper {
 
             val userScreenName = parsed.optString("user_screen_name").trim()
             val userName = parsed.optString("user_name").trim()
-            val tweetText = parsed.optString("text").trim().replace(Regex("[\\r\\n]+"), " ")
+            val tweetText = parsed.optString("text").trim().replace(NEWLINE_REGEX, " ")
 
             val authorPrefix = when {
                 userScreenName.isNotBlank() -> "@$userScreenName"
@@ -302,7 +303,7 @@ object TwitterStreamHelper {
         if (isGif) return "GIF Loop"
 
         // Check if resolution is encoded in the URL path, e.g. /vid/avc1/720x1280/... or /vid/1280x720/...
-        val match = Regex("""/vid/(?:[a-zA-Z0-9_-]+/)?(\d+)x(\d+)/""").find(streamUrl)
+        val match = VID_DIMS_REGEX.find(streamUrl)
         if (match != null) {
             val w = match.groupValues[1].toIntOrNull() ?: 0
             val h = match.groupValues[2].toIntOrNull() ?: 0

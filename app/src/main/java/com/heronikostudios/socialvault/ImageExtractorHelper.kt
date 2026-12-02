@@ -34,6 +34,11 @@ data class ActiveMedia(
 
 object ImageExtractorHelper {
 
+    private val BYTESTART_REGEX = Regex("[?&]bytestart=\\d+")
+    private val BYTEEND_REGEX = Regex("[?&]byteend=\\d+")
+    private val TWITTER_NAME_AMP_REGEX = Regex("&name=[a-zA-Z0-9_]+")
+    private val TWITTER_NAME_Q_REGEX = Regex("\\?name=[a-zA-Z0-9_]+")
+
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -808,8 +813,8 @@ object ImageExtractorHelper {
             .replace("&amp;", "&")
         if (!u.startsWith("http://") && !u.startsWith("https://")) return null
 
-        u = u.replace(Regex("[?&]bytestart=\\d+"), "")
-        u = u.replace(Regex("[?&]byteend=\\d+"), "")
+        u = u.replace(BYTESTART_REGEX, "")
+        u = u.replace(BYTEEND_REGEX, "")
         if (!u.contains("?") && u.contains("&")) {
             u = u.replaceFirst("&", "?")
         }
@@ -953,10 +958,10 @@ object ImageExtractorHelper {
     fun optimizeTwitterImageUrl(url: String): String {
         return when {
             url.contains("&name=") -> {
-                url.replace(Regex("&name=[a-zA-Z0-9_]+"), "&name=large")
+                url.replace(TWITTER_NAME_AMP_REGEX, "&name=large")
             }
             url.contains("?name=") -> {
-                url.replace(Regex("\\?name=[a-zA-Z0-9_]+"), "?name=large")
+                url.replace(TWITTER_NAME_Q_REGEX, "?name=large")
             }
             url.contains("pbs.twimg.com/media") && !url.contains("?") && !url.substringAfter("pbs.twimg.com/media").contains(":") -> {
                 "$url?name=large"

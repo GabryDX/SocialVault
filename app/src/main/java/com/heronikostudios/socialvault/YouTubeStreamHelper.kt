@@ -31,6 +31,7 @@ data class YouTubeStreamItem(
 
 private val ILLEGAL_FILENAME_REGEX = Regex("[\\\\/:*?\"<>|]")
 private val WHITESPACE_REGEX = Regex("\\s+")
+private val NEWLINE_REGEX = Regex("[\\r\\n]+")
 
 object YouTubeStreamHelper {
 
@@ -72,7 +73,7 @@ object YouTubeStreamHelper {
         return try {
             init()
             val streamInfo = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
-            val rawTitle = streamInfo.name?.trim()?.replace(Regex("[\\r\\n]+"), " ")
+            val rawTitle = streamInfo.name?.trim()?.replace(NEWLINE_REGEX, " ")
             val videoTitle = if (!rawTitle.isNullOrBlank()) rawTitle else "YouTube Video"
             val items = mutableListOf<YouTubeStreamItem>()
 
