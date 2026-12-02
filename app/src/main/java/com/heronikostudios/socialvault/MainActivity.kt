@@ -2745,13 +2745,24 @@ class MainActivity : AppCompatActivity() {
                     "${prefix}_video_${System.currentTimeMillis()}.mp4"
                 }
                 Toast.makeText(this, R.string.toast_downloading_story_video, Toast.LENGTH_SHORT).show()
-                DownloadHelper.downloadFile(
-                    context = this,
-                    url = activeMedia.videoUrl,
-                    userAgent = userAgent,
-                    cookieManager = cookieManager,
-                    customFileName = filename
-                )
+                if (!activeMedia.audioUrl.isNullOrBlank()) {
+                    DownloadHelper.downloadAndMuxVideoAudio(
+                        context = this,
+                        videoUrl = activeMedia.videoUrl,
+                        audioUrl = activeMedia.audioUrl,
+                        userAgent = userAgent,
+                        cookieManager = cookieManager,
+                        customFileName = filename
+                    )
+                } else {
+                    DownloadHelper.downloadFile(
+                        context = this,
+                        url = activeMedia.videoUrl,
+                        userAgent = userAgent,
+                        cookieManager = cookieManager,
+                        customFileName = filename
+                    )
+                }
             }
         } else {
             sheetBinding.cardDownloadVideo.isEnabled = false

@@ -6,16 +6,26 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
+import java.nio.ByteBuffer
+import java.util.concurrent.TimeUnit
 
 object DownloadHelper {
 
@@ -409,5 +419,182 @@ object DownloadHelper {
         if (url.isNullOrBlank()) return false
         val format = inferMediaFormat(url, null, false) ?: return false
         return format.second.startsWith("image/")
+    }
+
+    /**
+     * Downloads separate DASH video and audio streams, muxes them into a single MP4
+     * using AOSP MediaExtractor + MediaMuxer, and saves the result to Downloads.
+     * Falls back to downloading the video stream alone if muxing fails.
+     */
+    fun downloadAndMuxVideoAudio(
+        context: Context,
+        videoUrl: String,
+        audioUrl: String,
+        userAgent: String? = null,
+        cookieManager: CookieManager? = null,
+        customFileName: String? = null
+    ) {
+        val safeName = sanitizeFileName(customFileName ?: "story_${System.currentTimeMillis()}.mp4")
+            .let { if (it.endsWith(".mp4", ignoreCase = true)) it else "$it.mp4" }
+        val appContext = context.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+
+        Thread {
+            val tempDir = appContext.cacheDir
+            val stamp = System.currentTimeMillis()
+            val videoTemp = File(tempDir, "sv_vid_$stamp.mp4")
+            val audioTemp = File(tempDir, "sv_aud_$stamp.mp4")
+            val muxedTemp = File(tempDir, "sv_mux_$stamp.mp4")
+
+            try {
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .followRedirects(true)
+                    .build()
+
+                fun fetchToFile(targetUrl: String, dest: File): Boolean {
+                    val reqBuilder = Request.Builder().url(targetUrl)
+                    val cm = cookieManager ?: CookieManager.getInstance()
+                    val cookies = cm.getCookie(targetUrl)
+                    if (!cookies.isNullOrBlank()) {
+                        reqBuilder.header("Cookie", cookies)
+                    }
+                    if (!userAgent.isNullOrBlank()) {
+                        reqBuilder.header("User-Agent", userAgent)
+                    }
+                    client.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) return false
+                        val body = resp.body ?: return false
+                        dest.outputStream().use { out ->
+                            body.byteStream().copyTo(out)
+                        }
+                    }
+                    return dest.exists() && dest.length() > 0
+                }
+
+                if (!fetchToFile(videoUrl, videoTemp) || !fetchToFile(audioUrl, audioTemp)) {
+                    throw IllegalStateException("Failed to download video or audio stream")
+                }
+
+                muxVideoAndAudio(videoTemp, audioTemp, muxedTemp)
+                saveMuxedMp4ToDownloads(appContext, muxedTemp, safeName)
+
+                mainHandler.post {
+                    Toast.makeText(appContext, "Saved $safeName to Downloads", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                mainHandler.post {
+                    downloadFile(
+                        context = context,
+                        url = videoUrl,
+                        userAgent = userAgent,
+                        cookieManager = cookieManager,
+                        customFileName = safeName
+                    )
+                }
+            } finally {
+                videoTemp.delete()
+                audioTemp.delete()
+                muxedTemp.delete()
+            }
+        }.start()
+    }
+
+    private fun muxVideoAndAudio(videoFile: File, audioFile: File, outFile: File) {
+        val videoExtractor = MediaExtractor()
+        val audioExtractor = MediaExtractor()
+        var muxer: MediaMuxer? = null
+
+        try {
+            videoExtractor.setDataSource(videoFile.absolutePath)
+            audioExtractor.setDataSource(audioFile.absolutePath)
+
+            val videoTrackIdx = findTrackIndex(videoExtractor, "video/")
+            val audioTrackIdx = findTrackIndex(audioExtractor, "audio/")
+            if (videoTrackIdx == -1 || audioTrackIdx == -1) {
+                throw IllegalStateException("Missing video or audio track")
+            }
+
+            videoExtractor.selectTrack(videoTrackIdx)
+            audioExtractor.selectTrack(audioTrackIdx)
+
+            val videoFormat = videoExtractor.getTrackFormat(videoTrackIdx)
+            val audioFormat = audioExtractor.getTrackFormat(audioTrackIdx)
+
+            muxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val muxVideoTrack = muxer.addTrack(videoFormat)
+            val muxAudioTrack = muxer.addTrack(audioFormat)
+            muxer.start()
+
+            val buffer = ByteBuffer.allocate(1024 * 1024)
+            val bufferInfo = MediaCodec.BufferInfo()
+
+            copySamples(videoExtractor, muxer, muxVideoTrack, buffer, bufferInfo)
+            copySamples(audioExtractor, muxer, muxAudioTrack, buffer, bufferInfo)
+
+            muxer.stop()
+        } finally {
+            try { muxer?.release() } catch (_: Exception) {}
+            try { videoExtractor.release() } catch (_: Exception) {}
+            try { audioExtractor.release() } catch (_: Exception) {}
+        }
+    }
+
+    private fun findTrackIndex(extractor: MediaExtractor, mimePrefix: String): Int {
+        for (i in 0 until extractor.trackCount) {
+            val format = extractor.getTrackFormat(i)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+            if (mime.startsWith(mimePrefix)) return i
+        }
+        return -1
+    }
+
+    private fun copySamples(
+        extractor: MediaExtractor,
+        muxer: MediaMuxer,
+        muxTrackIndex: Int,
+        buffer: ByteBuffer,
+        bufferInfo: MediaCodec.BufferInfo
+    ) {
+        while (true) {
+            buffer.clear()
+            val sampleSize = extractor.readSampleData(buffer, 0)
+            if (sampleSize < 0) break
+            bufferInfo.offset = 0
+            bufferInfo.size = sampleSize
+            bufferInfo.presentationTimeUs = extractor.sampleTime
+            val sampleFlags = extractor.sampleFlags
+            bufferInfo.flags = if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                MediaCodec.BUFFER_FLAG_KEY_FRAME
+            } else {
+                0
+            }
+            muxer.writeSampleData(muxTrackIndex, buffer, bufferInfo)
+            extractor.advance()
+        }
+    }
+
+    private fun saveMuxedMp4ToDownloads(context: Context, sourceFile: File, fileName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw IllegalStateException("Failed to create MediaStore download entry")
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                sourceFile.inputStream().use { input -> input.copyTo(out) }
+            } ?: throw IllegalStateException("Failed to open download output stream")
+        } else {
+            @Suppress("DEPRECATION")
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            downloadsDir.mkdirs()
+            val destFile = File(downloadsDir, fileName)
+            sourceFile.inputStream().use { input ->
+                destFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
     }
 }

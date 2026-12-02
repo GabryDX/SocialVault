@@ -171,4 +171,15 @@ class ImageExtractorHelperTest {
         assertTrue(tiktokVideo.startsWith("TikTok_story_video_"))
         assertTrue(tiktokVideo.endsWith(".mp4"))
     }
+
+    @Test
+    fun testParseActiveMedia_dashVideoAndAudio() {
+        val dashJson = """{"videoUrl": "https://scontent.cdninstagram.com/v/t50.2886-16/video.mp4?bytestart=0&byteend=999", "audioUrl": "https://scontent.cdninstagram.com/v/t50.2886-16/audio.mp4?bytestart=0&byteend=555"}"""
+        val active = ImageExtractorHelper.parseActiveMedia(dashJson)
+        org.junit.Assert.assertNotNull(active)
+        assertTrue(active!!.hasVideo)
+        assertFalse(active.hasImage)
+        assertEquals("https://scontent.cdninstagram.com/v/t50.2886-16/video.mp4", active.videoUrl)
+        assertEquals("https://scontent.cdninstagram.com/v/t50.2886-16/audio.mp4", active.audioUrl)
+    }
 }

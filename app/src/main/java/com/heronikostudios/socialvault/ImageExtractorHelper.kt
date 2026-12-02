@@ -27,6 +27,7 @@ data class ExtractedImage(
 data class ActiveMedia(
     val videoUrl: String? = null,
     val imageUrl: String? = null,
+    val audioUrl: String? = null,
     val hasVideo: Boolean = !videoUrl.isNullOrBlank(),
     val hasImage: Boolean = !imageUrl.isNullOrBlank()
 )
@@ -421,11 +422,14 @@ object ImageExtractorHelper {
                 }
 
                 function extractMediaFromItem(item) {
-                    if (!item) return null;
+                    if (!item || typeof item !== 'object') return null;
                     var vid = null;
                     var img = null;
                     if (item.video_versions && item.video_versions.length > 0) {
                         vid = clean(item.video_versions[0].url);
+                    }
+                    if (!vid) {
+                        vid = clean(item.playable_url_quality_hd || item.playable_url || item.video_url);
                     }
                     if (item.image_versions2 && item.image_versions2.candidates && item.image_versions2.candidates.length > 0) {
                         var cand = clean(getBest(item.image_versions2.candidates));
@@ -441,8 +445,29 @@ object ImageExtractorHelper {
                     return null;
                 }
 
+                function findMediaInObject(obj, depth) {
+                    if (!obj || typeof obj !== 'object' || depth > 2) return null;
+                    var direct = extractMediaFromItem(obj);
+                    if (direct && direct.videoUrl) return direct;
+                    var keys;
+                    try { keys = Object.keys(obj); } catch(e) { return direct; }
+                    for (var ki = 0; ki < Math.min(keys.length, 25); ki++) {
+                        var k = keys[ki];
+                        if (k === 'children' || k.startsWith('__') || k === '_owner') continue;
+                        var val = obj[k];
+                        if (val && typeof val === 'object' && !val.nodeType && !Array.isArray(val)) {
+                            var sub = findMediaInObject(val, depth + 1);
+                            if (sub && sub.videoUrl) return sub;
+                            if (!direct && sub) direct = sub;
+                        }
+                    }
+                    return direct;
+                }
+
                 var videoUrl = null;
                 var imageUrl = null;
+                var audioUrl = null;
+                var videoFromMuxed = false;
 
                 // Detect if viewing Instagram Stories or Highlights
                 var isStoryPage = window.location.pathname.indexOf('/stories/') !== -1;
@@ -562,8 +587,15 @@ object ImageExtractorHelper {
                                 if (itm) {
                                     var ext = extractMediaFromItem(itm);
                                     if (ext) {
-                                        if (ext.videoUrl && !videoUrl) videoUrl = ext.videoUrl;
+                                        if (ext.videoUrl && !videoUrl) { videoUrl = ext.videoUrl; videoFromMuxed = true; }
                                         if (ext.imageUrl && !imageUrl) imageUrl = ext.imageUrl;
+                                    }
+                                }
+                                if (!videoUrl) {
+                                    var deepExt = findMediaInObject(props, 0);
+                                    if (deepExt) {
+                                        if (deepExt.videoUrl && !videoUrl) { videoUrl = deepExt.videoUrl; videoFromMuxed = true; }
+                                        if (deepExt.imageUrl && !imageUrl) imageUrl = deepExt.imageUrl;
                                     }
                                 }
                                 var reelItems = (props.reel && props.reel.items) || (props.highlight && props.highlight.items) || (props.items && Array.isArray(props.items) && props.items);
@@ -573,7 +605,7 @@ object ImageExtractorHelper {
                                     if (rItem) {
                                         var rExt = extractMediaFromItem(rItem);
                                         if (rExt) {
-                                            if (rExt.videoUrl && !videoUrl) videoUrl = rExt.videoUrl;
+                                            if (rExt.videoUrl && !videoUrl) { videoUrl = rExt.videoUrl; videoFromMuxed = true; }
                                             if (rExt.imageUrl && !imageUrl) imageUrl = rExt.imageUrl;
                                         }
                                     }
@@ -632,8 +664,8 @@ object ImageExtractorHelper {
                         }
                     }
 
-                    // 3. Performance Resource Timing for active story media loaded recently (exclude static assets & audio-only DASH tracks)
-                    if ((!imageUrl || !videoUrl) && window.performance && performance.getEntriesByType) {
+                    // 3. Performance Resource Timing for active story media loaded recently (exclude static assets; pair DASH video+audio)
+                    if ((!imageUrl || !videoUrl || (!videoFromMuxed && !audioUrl)) && window.performance && performance.getEntriesByType) {
                         var entries = performance.getEntriesByType('resource');
                         var now = performance.now();
                         for (var re = entries.length - 1; re >= 0; re--) {
@@ -647,11 +679,18 @@ object ImageExtractorHelper {
                                 var cRes = clean(resName);
                                 if (cRes && !isAvatar(cRes, null)) imageUrl = cRes;
                             }
-                            if (!videoUrl && (resName.indexOf('.mp4') !== -1 || resName.indexOf('/v/t50.') !== -1 || resName.indexOf('t50.') !== -1) && !isAudioOnlyDash(resName)) {
-                                var cVid = clean(resName);
-                                if (cVid) videoUrl = cVid;
+                            if (resName.indexOf('.mp4') !== -1 || resName.indexOf('/v/t50.') !== -1 || resName.indexOf('t50.') !== -1) {
+                                if (isAudioOnlyDash(resName)) {
+                                    if (!videoFromMuxed && !audioUrl) {
+                                        var cAud = clean(resName);
+                                        if (cAud) audioUrl = cAud;
+                                    }
+                                } else if (!videoUrl) {
+                                    var cVid = clean(resName);
+                                    if (cVid) videoUrl = cVid;
+                                }
                             }
-                            if (videoUrl && imageUrl) break;
+                            if (videoUrl && imageUrl && (videoFromMuxed || audioUrl)) break;
                         }
                     }
 
@@ -660,6 +699,7 @@ object ImageExtractorHelper {
                         return JSON.stringify({
                             videoUrl: videoUrl,
                             imageUrl: imageUrl,
+                            audioUrl: videoFromMuxed ? null : audioUrl,
                             hasVideo: !!videoUrl,
                             hasImage: !!imageUrl
                         });
@@ -799,14 +839,17 @@ object ImageExtractorHelper {
             val obj = org.json.JSONObject(json)
             val rawVideo = obj.optString("videoUrl", "").takeIf { it.isNotBlank() }
             val rawImage = obj.optString("imageUrl", "").takeIf { it.isNotBlank() }
+            val rawAudio = obj.optString("audioUrl", "").takeIf { it.isNotBlank() }
 
             val cleanVideo = cleanMediaUrl(rawVideo)
             val cleanImage = cleanMediaUrl(rawImage)
+            val cleanAudio = cleanMediaUrl(rawAudio)
 
             if (cleanVideo != null || cleanImage != null) {
                 ActiveMedia(
                     videoUrl = cleanVideo,
                     imageUrl = cleanImage,
+                    audioUrl = cleanAudio,
                     hasVideo = cleanVideo != null,
                     hasImage = cleanImage != null
                 )
