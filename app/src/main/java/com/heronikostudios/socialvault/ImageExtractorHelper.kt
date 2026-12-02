@@ -484,19 +484,64 @@ object ImageExtractorHelper {
                     }
                 }
 
+                if (storyViewer && storyViewer.getBoundingClientRect) {
+                    var svr = storyViewer.getBoundingClientRect();
+                    if (svr.width < 200 || svr.height < 300) {
+                        storyViewer = null;
+                    }
+                }
+
                 // ==============================================================
                 // BRANCH A: WE ARE VIEWING STORIES / HIGHLIGHTS
                 // STRICTLY SCOPE SEARCH TO THE STORY VIEWER SO IT NEVER INTERCEPTS
                 // THE PAGE BELOW!
                 // ==============================================================
                 if (isStoryPage || storyViewer) {
-                    // 1. Try React Fiber on the storyViewer and visible story media nodes
+                    var winW = window.innerWidth || document.documentElement.clientWidth || 360;
+                    var winH = window.innerHeight || document.documentElement.clientHeight || 640;
+
+                    function isStaticAsset(u) {
+                        var lu = (u || '').toLowerCase();
+                        return lu.indexOf('static.cdninstagram.com') !== -1 ||
+                            lu.indexOf('static.xx.fbcdn.net') !== -1 ||
+                            lu.indexOf('/rsrc.php') !== -1 ||
+                            lu.indexOf('sprite') !== -1 ||
+                            lu.indexOf('icon') !== -1 ||
+                            lu.indexOf('logo') !== -1;
+                    }
+
+                    function isAudioOnlyDash(u) {
+                        try {
+                            var m = u.match(/[?&]efg=([^&]+)/);
+                            if (m && m[1]) {
+                                var b64 = decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/');
+                                var decoded = atob(b64).toLowerCase();
+                                if (decoded.indexOf('audio') !== -1 || decoded.indexOf('heaac') !== -1 || decoded.indexOf('aac') !== -1) {
+                                    return true;
+                                }
+                            }
+                        } catch(e) {}
+                        return false;
+                    }
+
+                    // 1. Try React Fiber starting from visible story <video> / <img> elements first, then storyViewer
                     var fiberNodes = [];
-                    if (storyViewer) fiberNodes.push(storyViewer);
                     var fiberRoot = storyViewer || document;
                     if (fiberRoot && fiberRoot.querySelectorAll) {
-                        var subNodes = fiberRoot.querySelectorAll('video, img, section, [role="dialog"], div');
-                        for (var sn = 0; sn < Math.min(subNodes.length, 40); sn++) {
+                        var vids = fiberRoot.querySelectorAll('video');
+                        for (var vi = 0; vi < vids.length; vi++) fiberNodes.push(vids[vi]);
+                        var imgs = fiberRoot.querySelectorAll('img');
+                        for (var ii = 0; ii < imgs.length; ii++) {
+                            var ir = imgs[ii].getBoundingClientRect ? imgs[ii].getBoundingClientRect() : null;
+                            if (ir && ir.width >= 120 && ir.height >= 150) {
+                                fiberNodes.push(imgs[ii]);
+                            }
+                        }
+                    }
+                    if (storyViewer) fiberNodes.push(storyViewer);
+                    if (fiberRoot && fiberRoot.querySelectorAll) {
+                        var subNodes = fiberRoot.querySelectorAll('section, [role="dialog"], [role="presentation"]');
+                        for (var sn = 0; sn < Math.min(subNodes.length, 20); sn++) {
                             fiberNodes.push(subNodes[sn]);
                         }
                     }
@@ -510,7 +555,7 @@ object ImageExtractorHelper {
                         if (!fKey) continue;
                         var curr = node[fKey];
                         var depth = 0;
-                        while (curr && depth < 25) {
+                        while (curr && depth < 35) {
                             var props = curr.memoizedProps;
                             if (props) {
                                 var itm = props.item || props.story || props.media || props.storyItem || props.currentStory || props.mediaItem || props.node;
@@ -543,8 +588,6 @@ object ImageExtractorHelper {
                     // 2. Search DOM inside storyViewer (or visible viewport media if storyViewer container wasn't matched)
                     var domRoot = storyViewer || (isStoryPage ? document : null);
                     if (domRoot) {
-                        var winW = window.innerWidth || document.documentElement.clientWidth || 360;
-                        var winH = window.innerHeight || document.documentElement.clientHeight || 640;
                         if (!videoUrl) {
                             var storyVideos = domRoot.querySelectorAll('video');
                             for (var sv = 0; sv < storyVideos.length; sv++) {
@@ -554,15 +597,15 @@ object ImageExtractorHelper {
                                     if (vr.width < 120 || vr.height < 150 || vr.bottom <= 0 || vr.top >= winH || vr.right <= 0 || vr.left >= winW) continue;
                                 }
                                 var vUrl = clean(sVid.currentSrc || sVid.src);
-                                if (vUrl && vUrl.indexOf('blob:') === -1) videoUrl = vUrl;
+                                if (vUrl && vUrl.indexOf('blob:') === -1 && !isAudioOnlyDash(vUrl)) videoUrl = vUrl;
                                 var sSource = sVid.querySelector('source[src]');
                                 if (sSource && !videoUrl) {
                                     var sn = clean(sSource.src);
-                                    if (sn && sn.indexOf('blob:') === -1) videoUrl = sn;
+                                    if (sn && sn.indexOf('blob:') === -1 && !isAudioOnlyDash(sn)) videoUrl = sn;
                                 }
                                 if (sVid.poster && !imageUrl) {
                                     var pUrl = clean(sVid.poster);
-                                    if (pUrl && !isAvatar(pUrl, null)) imageUrl = pUrl;
+                                    if (pUrl && !isAvatar(pUrl, null) && !isStaticAsset(pUrl)) imageUrl = pUrl;
                                 }
                                 if (videoUrl) break;
                             }
@@ -576,12 +619,10 @@ object ImageExtractorHelper {
                                 var rImg = sImg.getBoundingClientRect ? sImg.getBoundingClientRect() : null;
                                 var sW = (rImg && rImg.width) || sImg.offsetWidth || sImg.naturalWidth || 0;
                                 var sH = (rImg && rImg.height) || sImg.offsetHeight || sImg.naturalHeight || 0;
-                                if (!storyViewer && rImg) {
-                                    if (rImg.width < 120 || rImg.height < 150 || rImg.bottom <= 0 || rImg.top >= winH || rImg.right <= 0 || rImg.left >= winW) continue;
-                                }
+                                if (rImg && (rImg.width < 120 || rImg.height < 150 || rImg.bottom <= 0 || rImg.top >= winH || rImg.right <= 0 || rImg.left >= winW)) continue;
                                 var candSrc = getBestFromSrcset(sImg.srcset) || sImg.currentSrc || sImg.src;
                                 var cleaned = clean(candSrc);
-                                if (!cleaned || isAvatar(cleaned, sImg)) continue;
+                                if (!cleaned || isAvatar(cleaned, sImg) || isStaticAsset(cleaned)) continue;
                                 var sArea = sW * sH;
                                 if (sArea >= bestStoryArea) {
                                     bestStoryArea = sArea;
@@ -591,7 +632,7 @@ object ImageExtractorHelper {
                         }
                     }
 
-                    // 3. Performance Resource Timing for active story media loaded recently (supports fbcdn.net & cdninstagram.com)
+                    // 3. Performance Resource Timing for active story media loaded recently (exclude static assets & audio-only DASH tracks)
                     if ((!imageUrl || !videoUrl) && window.performance && performance.getEntriesByType) {
                         var entries = performance.getEntriesByType('resource');
                         var now = performance.now();
@@ -599,13 +640,14 @@ object ImageExtractorHelper {
                             var res = entries[re];
                             if ((now - res.responseEnd) > 120000) continue;
                             var resName = res.name || '';
-                            var isIgCdn = resName.indexOf('.fbcdn.net') !== -1 || resName.indexOf('.cdninstagram.com') !== -1;
-                            if (!isIgCdn) continue;
-                            if (!imageUrl && (resName.indexOf('/v/t51.') !== -1 || resName.indexOf('t51.') !== -1 || resName.indexOf('.jpg') !== -1 || resName.indexOf('.webp') !== -1) && !isAvatar(resName, null)) {
+                            if (isStaticAsset(resName)) continue;
+                            var isIgMediaCdn = (resName.indexOf('.fbcdn.net') !== -1 || resName.indexOf('.cdninstagram.com') !== -1);
+                            if (!isIgMediaCdn) continue;
+                            if (!imageUrl && (resName.indexOf('t51.2885-15') !== -1 || resName.indexOf('/v/t51.') !== -1) && !isAvatar(resName, null)) {
                                 var cRes = clean(resName);
                                 if (cRes && !isAvatar(cRes, null)) imageUrl = cRes;
                             }
-                            if (!videoUrl && (resName.indexOf('.mp4') !== -1 || resName.indexOf('/v/t50.') !== -1 || resName.indexOf('t50.') !== -1 || resName.indexOf('mime=video') !== -1)) {
+                            if (!videoUrl && (resName.indexOf('.mp4') !== -1 || resName.indexOf('/v/t50.') !== -1 || resName.indexOf('t50.') !== -1) && !isAudioOnlyDash(resName)) {
                                 var cVid = clean(resName);
                                 if (cVid) videoUrl = cVid;
                             }
