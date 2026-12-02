@@ -1,8 +1,8 @@
 # Security Architecture & Vulnerability Audit
 
-**Project:** SocialVault  
-**Package / Application ID:** `com.heronikostudios.socialvault`  
-**Repository:** `https://github.com/GabryDX/SocialVault`  
+**Project:** VaultBrowse  
+**Package / Application ID:** `com.heronikostudios.vaultbrowse`  
+**Repository:** `https://github.com/GabryDX/VaultBrowse`  
 **Audit Date:** December 2, 2026  
 **Auditor / Framework:** Static Application Security Testing (SAST) & OWASP Mobile Application Security Verification Standard (MASVS v2.0)  
 **Security Status:** **Hardened & Verified (0 High / 0 Medium Vulnerabilities — 111/111 Unit Tests Passing)**  
@@ -11,12 +11,12 @@
 
 ## 1. Executive Summary
 
-SocialVault is an Android sandboxed web client designed to provide isolated, privacy-centric access to social media platforms, e-commerce marketplaces, and custom web applications without native device tracking. This security audit examines the application against the **OWASP Mobile Application Security Verification Standard (MASVS v2.0)**, assessing the attack surface, WebView configurations, IPC boundaries, data retention, network traffic, and code resilience.
+VaultBrowse is an Android sandboxed web client designed to provide isolated, privacy-centric access to social media platforms, e-commerce marketplaces, and custom web applications without native device tracking. This security audit examines the application against the **OWASP Mobile Application Security Verification Standard (MASVS v2.0)**, assessing the attack surface, WebView configurations, IPC boundaries, data retention, network traffic, and code resilience.
 
 ### Key Security Achievements
 * **Chromium Multi-Profile Isolation:** On Android 8.0+ / Chromium 88+, leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
 * **Ephemeral Burner Incognito Tabs:** Users can open any platform, custom website, or pasted URL in an ephemeral burner container (`sv_profile_burner_<uuid>`). Upon closing the tab, the profile container, cookies, and local storage are **permanently shredded from disk**. Any orphaned burner profiles from interrupted or crashed sessions are automatically purged on subsequent app launch.
-* **External Link Confirmation & Browser Disambiguation:** Intercepts external navigation attempts outside container perimeters with an interactive bottom sheet dialog. Users can choose to open the URL in their **Standard Browser**, an **Incognito / Private Browser** (with Chromium, Firefox, and Samsung private browsing extras, or targeting installed privacy browsers like DuckDuckGo/Firefox Focus), or directly inside an isolated **SocialVault Burner Tab** that self-destructs upon closing.
+* **External Link Confirmation & Browser Disambiguation:** Intercepts external navigation attempts outside container perimeters with an interactive bottom sheet dialog. Users can choose to open the URL in their **Standard Browser**, an **Incognito / Private Browser** (with Chromium, Firefox, and Samsung private browsing extras, or targeting installed privacy browsers like DuckDuckGo/Firefox Focus), or directly inside an isolated **VaultBrowse Burner Tab** that self-destructs upon closing.
 * **Biometric Vault Lock (Zero Dangerous Permissions):** Protects application and vault contents behind Android's system `KeyguardManager.createConfirmDeviceCredentialIntent` on app resume and launch. Validates fingerprint, face, or system PIN/pattern fallback without requiring `USE_BIOMETRIC` or any dangerous runtime permissions.
 * **Live Privacy Shield & Real-Time Tracker Counter:** In-flight network request drops are logged in real time and displayed via a dynamic subtitle badge (`🛡️ X blocked`). Tapping opens an interactive Privacy Shield bottom sheet detailing blocked tracker domains with direct access to custom rule management.
 * **Custom Tracker Blocklist:** Users can add and persist custom domain patterns to the real-time blocking engine, allowing tailored tracker and telemetry mitigation.
@@ -119,7 +119,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 
 * **Criterion 1: Local data persistence & Container Segregation.**  
   *On supported Android / Chromium versions, each platform is segregated into an isolated Chromium Profile via `ProfileStore.getOrCreateProfile(profileName)`. Each profile maintains independent cookies, LocalStorage LevelDB databases, IndexedDB instances, Service Workers, and HTTP cache.*  
-  *Platform configurations and user preferences are stored locally in private mode via `Context.MODE_PRIVATE` SharedPreferences (`social_vault_platforms.xml`).*  
+  *Platform configurations and user preferences are stored locally in private mode via `Context.MODE_PRIVATE` SharedPreferences (`vault_browse_platforms.xml`).*  
   *No user credentials, passwords, or authentication tokens are stored unencrypted in native code.*
 * **Criterion 2: Backup protection.**  
   *Application manifest sets `android:allowBackup="false"`.*  
@@ -145,12 +145,12 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
   *`PlatformStorageManager.wipeDataForPlatform()` physically deletes the platform's isolated Multi-Profile container via `ProfileStore.deleteProfile()`, purging all associated cookies, databases, and caches.*  
   *As defense-in-depth, legacy/default CookieManager and WebStorage origins matching platform candidate domains are actively expired (`Max-Age=0`) and purged, leaving other platforms and credentials completely untouched.*
 * **Criterion 5: Private Favourites (Anti-Profiling Storage) & SAF Backup Security.**  
-  *Saved bookmarks are persisted locally in `social_vault_favourites.xml` in private storage, preventing platform algorithms from profiling user interests through cloud-saved bookmarks.*  
+  *Saved bookmarks are persisted locally in `vault_browse_favourites.xml` in private storage, preventing platform algorithms from profiling user interests through cloud-saved bookmarks.*  
   *URLs are automatically scrubbed via `UrlPolisher` upon saving.*  
   *Export and import operations use Android's Storage Access Framework (SAF) (`ActivityResultContracts.CreateDocument` and `OpenDocument`) with zero storage permissions.*  
   *Imported JSON streams are capped at 5MB to prevent memory exhaustion, and all URLs are strictly validated to allow only `http://` and `https://` protocols, eliminating stored XSS or local file inclusion risks.*
 * **Criterion 6: Ephemeral Burner Containers (Zero-Retention Storage).**  
-  *When opened as a Burner Tab, SocialVault generates a dedicated ephemeral profile (`sv_profile_burner_<uuid>`). Upon tab close, `ProfileStore.deleteProfile()` is immediately executed, physically purging all cookies, cache, LocalStorage LevelDB, and IndexedDB data from disk.*  
+  *When opened as a Burner Tab, VaultBrowse generates a dedicated ephemeral profile (`sv_profile_burner_<uuid>`). Upon tab close, `ProfileStore.deleteProfile()` is immediately executed, physically purging all cookies, cache, LocalStorage LevelDB, and IndexedDB data from disk.*  
   *As defense-in-depth, `PlatformStorageManager.cleanOrphanedBurnerProfiles()` runs on app launch to wipe any residual burner profiles left behind by abnormal termination or crashes.*
 
 ---
@@ -300,7 +300,7 @@ SocialVault is an Android sandboxed web client designed to provide isolated, pri
 | `android.permission.WRITE_EXTERNAL_STORAGE`| Dangerous | **Removed** | Uses scoped storage / `DownloadManager` targeting public downloads. |
 | `android.permission.READ_EXTERNAL_STORAGE` | Dangerous | **Removed** | Favourites export and import uses Android Storage Access Framework (SAF). Direct filesystem reading is unnecessary. |
 
-> **Conclusion on Permissions:** SocialVault operates under the ultimate principle of least privilege, requiring only `INTERNET` access. The app possesses no permissions to access local files, user contacts, camera, microphone, geographical location, or external storage.
+> **Conclusion on Permissions:** VaultBrowse operates under the ultimate principle of least privilege, requiring only `INTERNET` access. The app possesses no permissions to access local files, user contacts, camera, microphone, geographical location, or external storage.
 
 ---
 
@@ -316,18 +316,18 @@ The security configuration and unit assertions were verified using the project b
 ### Complete Test Suite Execution Output (111 Tests / 15 Suites)
 
 ```
-<testsuite name="com.heronikostudios.socialvault.ClipboardHelperTest" tests="2" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.ClipboardHelperTest" tests="2" skipped="0" failures="0" errors="0">
   <testcase name="autoClearDelay_isSixtySeconds"/>
   <testcase name="shouldClearClip_matchesOnlyIdenticalNonEmptyText"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.DeepLinkHelperTest" tests="5" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.DeepLinkHelperTest" tests="5" skipped="0" failures="0" errors="0">
   <testcase name="extractEmbeddedWebUrl_aliexpressGotoWithUrlParam"/>
   <testcase name="extractEmbeddedWebUrl_targetUrlParam"/>
   <testcase name="extractEmbeddedWebUrl_aliexpressItemPath"/>
   <testcase name="extractEmbeddedWebUrl_embeddedHttpsFallback"/>
   <testcase name="extractEmbeddedWebUrl_nonHttpReturnsNull"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.DownloadHelperTest" tests="11" skipped="0" failures="0" errors="0">
   <testcase name="resolveFileName_appendsInferredExtensionToCustomFileName"/>
   <testcase name="sanitizeFileName_removesIllegalCharacters"/>
   <testcase name="resolveFileName_handlesRedditAutoWebp"/>
@@ -340,13 +340,13 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="inferMediaFormat_fallsBackToIsImage"/>
   <testcase name="inferMediaFormat_detectsQueryParams"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.ExternalBrowserHelperTest" tests="4" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.ExternalBrowserHelperTest" tests="4" skipped="0" failures="0" errors="0">
   <testcase name="knownPrivacyBrowsers_containsMajorPrivacyEngines"/>
   <testcase name="incognitoConstants_matchIndustryStandards"/>
   <testcase name="createStandardBrowserIntent_createsValidIntent"/>
   <testcase name="createIncognitoBrowserIntent_createsValidIntentWithExtras"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.FavouritesManagerTest" tests="14" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.FavouritesManagerTest" tests="14" skipped="0" failures="0" errors="0">
   <testcase name="testUpdateTitle_changesStoredTitle"/>
   <testcase name="testFilterFavourites_byQueryAndPlatform"/>
   <testcase name="testClearAll_removesEverything"/>
@@ -362,7 +362,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="testNormalizeUrl_stripsTrackingAndTrailingSlash"/>
   <testcase name="testImport_mergeUpdatesChangedTitlesAndRejectsUnsafeSchemes"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.FullscreenOrientationHelperTest" tests="7" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.FullscreenOrientationHelperTest" tests="7" skipped="0" failures="0" errors="0">
   <testcase name="testGenericPlatforms_reelsOrStoriesUrlReturnsPortrait"/>
   <testcase name="testYouTube_shortsReturnsPortrait_standardReturnsLandscape"/>
   <testcase name="testCaseInsensitivityAndNullUrl"/>
@@ -371,7 +371,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="testTikTokAndThreads_alwaysReturnPortrait"/>
   <testcase name="testGenericPlatforms_standardUrlsReturnDynamicEvaluation"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.ImageExtractorHelperTest" tests="11" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.ImageExtractorHelperTest" tests="11" skipped="0" failures="0" errors="0">
   <testcase name="testParseExtractedImages_replacesLowerResolutionWithMaster"/>
   <testcase name="testGenerateStoryFileName"/>
   <testcase name="testParseActiveMedia_dashVideoAndAudio"/>
@@ -385,11 +385,11 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="testOptimizeTwitterImageUrl_upgradesResolution"/>
   <testcase name="testParseExtractedImages_escapedJsonString"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.MetadataStripperTest" tests="2" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.MetadataStripperTest" tests="2" skipped="0" failures="0" errors="0">
   <testcase name="isImageExtension_rejectsNonImageFormats"/>
   <testcase name="isImageExtension_recognizesCommonImageFormats"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.PlatformStorageManagerTest" tests="8" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.PlatformStorageManagerTest" tests="8" skipped="0" failures="0" errors="0">
   <testcase name="performCacheHygiene_prunesOldFiles"/>
   <testcase name="testMultiProfileApiAvailability"/>
   <testcase name="getCandidateDomains_resolvesRootAndSubdomainsForInstagram"/>
@@ -399,7 +399,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="getCandidateDomains_resolvesTikTokDomainsAndShortLinks"/>
   <testcase name="burnerProfile_generatesAndRecognizesPrefix"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.PlatformTest" tests="10" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.PlatformTest" tests="10" skipped="0" failures="0" errors="0">
   <testcase name="domainAllowed_matchesExactAndSubdomain"/>
   <testcase name="normalizeUrl_addsHttpsWhenMissingAndTrims"/>
   <testcase name="findMatchingPlatform_matchesSocialAndShoppingPresets"/>
@@ -411,12 +411,12 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="customPlatform_allowedDomainsDerivedFromUrl"/>
   <testcase name="presets_haveValidHexAccentColors"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.QrCodeGeneratorTest" tests="3" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.QrCodeGeneratorTest" tests="3" skipped="0" failures="0" errors="0">
   <testcase name="generateQrMatrix_shortUrl_producesSquareMatrixWithFinderPatterns"/>
   <testcase name="generateQrMatrix_longUrl_expandsToLargerVersion"/>
   <testcase name="generateQrMatrix_timingPatterns_alternateModules"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.TrackerBlockerTest" tests="9" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.TrackerBlockerTest" tests="9" skipped="0" failures="0" errors="0">
   <testcase name="isTracker_blocksMetaPixelOnNonMetaPlatforms"/>
   <testcase name="isTracker_identifiesCrossSiteAdNetworks"/>
   <testcase name="isTracker_identifiesAttributionAndTelemetry"/>
@@ -427,7 +427,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="customTrackerDomains_blocksUserDefinedRules"/>
   <testcase name="isTracker_handlesInvalidUrls"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.TwitterStreamHelperTest" tests="7" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.TwitterStreamHelperTest" tests="7" skipped="0" failures="0" errors="0">
   <testcase name="testExtractTweetId"/>
   <testcase name="testExtractStreamsWithMockJsonResponse"/>
   <testcase name="testIsTwitterUrl"/>
@@ -436,7 +436,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="testTwitterStreamItemPropertiesAndSanitization"/>
   <testcase name="testExtractStreamsNoVideoInPost"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.UrlPolisherTest" tests="12" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.UrlPolisherTest" tests="12" skipped="0" failures="0" errors="0">
   <testcase name="polishUrl_removesInstagramTracking"/>
   <testcase name="polishUrl_leavesCleanUrlsUnchanged"/>
   <testcase name="polishUrl_removesAmazonTrackingWhilePreservingSearchAndVariant"/>
@@ -450,7 +450,7 @@ The security configuration and unit assertions were verified using the project b
   <testcase name="polishUrl_removesRedditTracking"/>
   <testcase name="polishUrl_removesUniversalTrackingParameters"/>
 </testsuite>
-<testsuite name="com.heronikostudios.socialvault.YouTubeStreamHelperTest" tests="5" skipped="0" failures="0" errors="0">
+<testsuite name="com.heronikostudios.vaultbrowse.YouTubeStreamHelperTest" tests="5" skipped="0" failures="0" errors="0">
   <testcase name="testIsYouTubeVideoUrl"/>
   <testcase name="testYouTubeStreamHelperInitialization"/>
   <testcase name="testExtractStreamsInvalidUrl"/>
@@ -470,7 +470,7 @@ The security configuration and unit assertions were verified using the project b
 
 ## 7. Audit Sign-off & Recommendations
 
-SocialVault demonstrates an exemplary defensive security posture for an Android Web container application:
+VaultBrowse demonstrates an exemplary defensive security posture for an Android Web container application:
 1. **Multi-Profile Container Segregation:** Complete physical separation of session storage, cookies, and cache prevents cross-platform linkage across social and shopping ecosystems.
 2. **Ephemeral Burner Incognito Containers:** Full disk shredding of temporary profiles on tab closure, with orphaned container purging on app startup.
 3. **Biometric Vault Protection:** Zero-permission device lockscreen authentication preventing unauthorized physical device access to social profiles and sessions.
@@ -484,4 +484,4 @@ SocialVault demonstrates an exemplary defensive security posture for an Android 
 11. **Minimal Footprint:** No analytics SDKs, trackers, or dangerous permissions are present.
 12. **Hardened Networking:** Strict HTTPS enforcement with complete rejection of mixed content.
 
-**Final Certification:** SocialVault is verified **Secure & Hardened** in accordance with OWASP MASVS v2.0.
+**Final Certification:** VaultBrowse is verified **Secure & Hardened** in accordance with OWASP MASVS v2.0.

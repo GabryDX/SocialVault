@@ -1,4 +1,4 @@
-# SocialVault 🛡️
+# VaultBrowse 🛡️
 
 [![License](https://img.shields.io/badge/License-Apache%202.0%20%2F%20GPL%203.0-blue.svg)](LICENSE)
 [![FOSS Audit](https://img.shields.io/badge/FOSS%20Audit-100%25%20Compliant-brightgreen.svg)](docs/FOSS_AUDIT.md)
@@ -13,14 +13,14 @@ An open-source, privacy-first multi-platform vault and sandboxed web wrapper for
 
 Native mobile applications often collect extensive device telemetry, access contacts and clipboard history, track location in the background, and persist unique hardware identifiers across sessions.
 
-**SocialVault** isolates web applications inside a hardened, sandboxed web environment. It allows you to switch seamlessly between social networks, marketplaces, and custom web portals without installing bloated, invasive native apps or leaking tracking data across accounts.
+**VaultBrowse** isolates web applications inside a hardened, sandboxed web environment. It allows you to switch seamlessly between social networks, marketplaces, and custom web portals without installing bloated, invasive native apps or leaking tracking data across accounts.
 
 ---
 
 ## ✨ Features
 
 ### 🛍️ Multi-Platform Support & Preset Catalog
-SocialVault starts with a clean slate by default, allowing you to curate only the services you use from a built-in catalog or add any custom website:
+VaultBrowse starts with a clean slate by default, allowing you to curate only the services you use from a built-in catalog or add any custom website:
 - **Social & Communities**:
   - Facebook
   - Instagram
@@ -52,7 +52,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Privacy & Security**: Tracker Blocker, URL Polishing, Metadata Stripping, Secure Screen (`FLAG_SECURE`), Third-Party Cookies, Auto-Dismiss Cookie Banners, WebRTC IP Leak Shield, Clipboard Auto-Clear & Sensitive Mode, Biometric Vault Lock, Auto-Wipe on Tab Close, Confirm External Links, and Custom Tracker Blocklist editor.
 - **Performance & Storage**: Background Tab Sleeping, Chromium Engine Pre-warming, Automatic Cache Hygiene, manual Clear All Platform Caches, and nuclear Wipe All Data.
 - **Media Downloader**: Configurable Cobalt API instance URL (defaulting to `https://cobalt.tools`) with quick Reset Default and validation.
-- **About SocialVault**: App version, license, and sandboxed architecture details.
+- **About VaultBrowse**: App version, license, and sandboxed architecture details.
 
 ### 🎨 Enhanced User Experience (UX) & Content Comfort
 - **Distraction-Free Reader Mode**: Dedicated reader mode accessible from the 3-dot menu. Strips ads, navigation, banners, styles, and comments, presenting clean article typography with selectable themes (Light, Warm Sepia, and Dark), real-time font size adjustments (`A-` / `A+`), and clean link sharing.
@@ -72,9 +72,9 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Quick Scroll-to-Top**: Tapping the top header title smoothly animates the active web view back to the top of the page.
 
 ### 🔒 Strict Privacy Sandboxing & Container Segregation
-- **Chromium Multi-Profile Isolation**: On Android 8.0+ / Chromium 88+, SocialVault leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
+- **Chromium Multi-Profile Isolation**: On Android 8.0+ / Chromium 88+, VaultBrowse leverages `WebViewFeature.MULTI_PROFILE` to assign dedicated, hermetic profile containers (`ProfileStore`) to each platform. Cookies, LocalStorage (LevelDB), IndexedDB, Service Workers, and HTTP caches are physically separated between platforms, preventing cross-site session leaking or tracking across tabs.
 - **Ephemeral Burner Incognito Tabs**: Open any platform, custom website, or pasted link as an Ephemeral Burner Tab (`sv_profile_burner_<uuid>`). Upon closing the tab, the profile container, cookies, and local storage are **permanently shredded from disk**. Residual or interrupted burner sessions are automatically purged on next startup.
-- **External Link Confirmation & Browser Disambiguation**: Whenever a link leads outside a platform's allowed sandbox or via "Open in External Browser" from the menu, SocialVault displays an interactive bottom sheet with options to open the link in your **Standard Browser**, an **Incognito / Private Browser** (broadly supporting Chromium, Firefox, and Samsung private browsing flags, as well as installed privacy engines like DuckDuckGo and Firefox Focus), or inside an isolated **SocialVault Burner Tab** that self-destructs upon closing. Configurable via settings.
+- **External Link Confirmation & Browser Disambiguation**: Whenever a link leads outside a platform's allowed sandbox or via "Open in External Browser" from the menu, VaultBrowse displays an interactive bottom sheet with options to open the link in your **Standard Browser**, an **Incognito / Private Browser** (broadly supporting Chromium, Firefox, and Samsung private browsing flags, as well as installed privacy engines like DuckDuckGo and Firefox Focus), or inside an isolated **VaultBrowse Burner Tab** that self-destructs upon closing. Configurable via settings.
 - **Biometric Vault Lock**: Optional app-level authentication leveraging Android's system `KeyguardManager` (Biometric fingerprint/face or device PIN/pattern fallback). Protects the vault whenever the app is backgrounded or launched, requiring **zero dangerous runtime permissions**!
 - **Live Privacy Shield & Real-Time Tracker Counter**: In-flight network request drops increment a real-time blocked counter shown in the subtitle badge (`🛡️ X blocked`). Tapping the badge opens a dedicated Privacy Shield sheet displaying every blocked tracker domain with one-tap access to customize block rules.
 - **Custom Tracker Blocklist**: Define and persist custom tracker domain rules that are instantly integrated into the real-time interception engine.
@@ -94,7 +94,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Anti-Backup Protection**: Cloud backups and ADB device extraction disabled.
 
 ### 🔖 Private Favourites (Anti-Profiling Bookmarks)
-- **Local Anti-Profiling Storage**: Save links, articles, or products directly inside SocialVault without saving them on the remote platform—bypassing recommendation algorithms that profile user interests.
+- **Local Anti-Profiling Storage**: Save links, articles, or products directly inside VaultBrowse without saving them on the remote platform—bypassing recommendation algorithms that profile user interests.
 - **Search & Platform Filter Chips**: Search saved bookmarks by keyword or filter by platform with dynamic chip selectors.
 - **Zero-Permission SAF Backup (Export & Import)**: Backup and restore your bookmarks to/from standard `.json` files using Android's Storage Access Framework (`CreateDocument` / `OpenDocument`). Offers **Merge** and **Replace All** modes with a 5MB memory guard and strict URL scheme validation (`http://` and `https://` only) to protect against Stored XSS.
 
@@ -117,7 +117,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 - **Gesture & 3-Button Navigation Insets**: Proper edge-to-edge window inset handling ensuring seamless scrolling without empty gaps on 3-button or gesture navigation.
 
 ### 📥 Rich Media, Video Extraction & Downloads
-- **In-App Cobalt Downloader (`cobalt.tools`)**: Integrated privacy-friendly bottom sheet to download media without leaving SocialVault or redirecting to an external browser.
+- **In-App Cobalt Downloader (`cobalt.tools`)**: Integrated privacy-friendly bottom sheet to download media without leaving VaultBrowse or redirecting to an external browser.
 - **Native YouTube Video Extraction**: Direct extraction powered by `NewPipeExtractor` with quality and format selection dialog.
 - **Native X (Twitter) Video Extraction**: Direct MP4 video stream extraction via syndication API with resolution selection dialog.
 - **Download Images from Page & Bulk Carousel Download**: Dedicated menu action that scans posts and carousel albums, parses high-resolution candidates, and presents a multi-selection bottom sheet for downloading single images or all photos in bulk.
@@ -137,11 +137,11 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 ```bash
 # Debug APK:
 ./gradlew assembleDebug
-# Output: app/build/outputs/apk/debug/SocialVault-v1.0-debug.apk
+# Output: app/build/outputs/apk/debug/VaultBrowse-v1.0-debug.apk
 
 # Release APK:
 ./gradlew assembleRelease
-# Output: app/build/outputs/apk/release/SocialVault-v1.0.apk
+# Output: app/build/outputs/apk/release/VaultBrowse-v1.0.apk
 
 # Run unit tests (111 tests across 15 suites) and lint:
 ./gradlew check lint
@@ -151,7 +151,7 @@ A centralized, Material 3 settings sheet organizes all customization and privacy
 
 ## 🛡️ Security, Privacy & Transparency
 
-SocialVault is committed to transparency, verifiable privacy, and user trust:
+VaultBrowse is committed to transparency, verifiable privacy, and user trust:
 - **[Security Policy](SECURITY.md)**: Vulnerability reporting procedures, supported versions, and responsible disclosure guidelines.
 - **[Security & Privacy Audit](docs/SECURITY_AUDIT.md)**: OWASP Mobile Application Security Verification Standard (MASVS v2.0) audit covering WebView multi-profile sandboxing, real-time tracker blocking, GPC/DNT injection, `FLAG_SECURE` screen privacy, SAF backup hardening, intent sanitization, least privilege permissions, and data extraction protection.
 - **[FOSS Compliance Audit](docs/FOSS_AUDIT.md)**: Independent repository inclusion audit covering dependencies, licensing (Free Software / GPLv3-compatible Apache 2.0), zero binary blobs, and zero telemetry trackers.
@@ -160,9 +160,9 @@ SocialVault is committed to transparency, verifiable privacy, and user trust:
 
 ## APK Verification
 
-To verify the authenticity and integrity of SocialVault APKs, you can use [AppVerifier](https://github.com/soupslurpr/AppVerifier).
+To verify the authenticity and integrity of VaultBrowse APKs, you can use [AppVerifier](https://github.com/soupslurpr/AppVerifier).
 
-- **Package Name:** `com.heronikostudios.socialvault`
+- **Package Name:** `com.heronikostudios.vaultbrowse`
 - **SHA-256 Key:**  
   ```
   36:D6:9B:D7:8C:8A:44:90:C2:BC:3F:53:29:6A:BD:68:88:7E:2A:50:AD:9B:9D:A1:C3:6C:CC:D6:4E:96:AF:01
@@ -172,5 +172,5 @@ To verify the authenticity and integrity of SocialVault APKs, you can use [AppVe
 
 ## 📄 License
 
-SocialVault source code is licensed under the **Apache License 2.0** - see the [LICENSE](LICENSE) file for details.  
+VaultBrowse source code is licensed under the **Apache License 2.0** - see the [LICENSE](LICENSE) file for details.  
 Compiled distribution binaries incorporating `NewPipeExtractor` are distributed under the terms of the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.

@@ -1143,14 +1143,14 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 5. ABOUT SOCIALVAULT -->
+            <!-- 5. ABOUT VAULTBROWSE -->
             <TextView
                 android:id="@+id/tvAppAbout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:layout_marginTop="8dp"
-                android:text="SocialVault v1.1 • 100% FOSS &amp; Sandboxed\nZero Analytics • Zero Dangerous Permissions"
+                android:text="VaultBrowse v1.1 • 100% FOSS &amp; Sandboxed\nZero Analytics • Zero Dangerous Permissions"
                 android:textColor="#64748B"
                 android:textSize="12sp"
                 android:lineSpacingExtra="3dp" />

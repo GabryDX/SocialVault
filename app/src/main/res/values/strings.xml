@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SocialVault</string>
+    <string name="app_name">VaultBrowse</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_add_platform">Add App to Vault</string>
     <string name="action_switch_platform">Switch App</string>
@@ -166,12 +166,12 @@
     <string name="action_settings">Settings</string>
     <string name="action_open_in_browser">Open in External Browser</string>
     <string name="title_open_external_link">Open External Link</string>
-    <string name="desc_open_external_link">This link points outside SocialVault\'s sandboxed environment:</string>
+    <string name="desc_open_external_link">This link points outside VaultBrowse\'s sandboxed environment:</string>
     <string name="option_standard_browser">Standard Browser</string>
     <string name="desc_standard_browser">Open in your default external web browser</string>
     <string name="option_incognito_browser">Incognito / Private Browser</string>
     <string name="desc_incognito_browser">Open with private browsing flags enabled</string>
-    <string name="option_burner_tab">SocialVault Burner Tab</string>
+    <string name="option_burner_tab">VaultBrowse Burner Tab</string>
     <string name="desc_burner_tab">Open in a temporary sandbox shredded on tab close</string>
     <string name="label_ask_external_links">Confirm External Links</string>
     <string name="desc_ask_external_links">Ask to choose between standard browser, incognito, or burner tab</string>

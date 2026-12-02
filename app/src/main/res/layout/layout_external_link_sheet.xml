@@ -218,7 +218,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Option 3: SocialVault Burner Tab -->
+    <!-- Option 3: VaultBrowse Burner Tab -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardBurnerTab"
         android:layout_width="match_parent"

@@ -1,6 +1,6 @@
 # Security Policy
 
-The SocialVault project takes the privacy and security of users seriously. SocialVault is an open-source, hardened web vault and sandboxed wrapper designed to isolate platform access, prevent cross-site tracking, strip metadata, and protect user data across social networks and e-commerce marketplaces.
+The VaultBrowse project takes the privacy and security of users seriously. VaultBrowse is an open-source, hardened web vault and sandboxed wrapper designed to isolate platform access, prevent cross-site tracking, strip metadata, and protect user data across social networks and e-commerce marketplaces.
 
 ---
 
@@ -18,25 +18,25 @@ Only the latest release versions receive security patches and updates. We recomm
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability, sandbox escape, tracker leakage, or credential exposure issue in SocialVault, please report it responsibly so that a fix can be developed and released before details are publicly disclosed.
+If you discover a security vulnerability, sandbox escape, tracker leakage, or credential exposure issue in VaultBrowse, please report it responsibly so that a fix can be developed and released before details are publicly disclosed.
 
 ### Preferred Reporting Method
 
 - **GitHub Private Vulnerability Reporting:**  
-  Please report vulnerabilities via GitHub's [Private Vulnerability Reporting](https://github.com/GabryDX/SocialVault/security/advisories/new). This ensures the report is shared only with project maintainers in an encrypted, confidential workspace.
+  Please report vulnerabilities via GitHub's [Private Vulnerability Reporting](https://github.com/GabryDX/VaultBrowse/security/advisories/new). This ensures the report is shared only with project maintainers in an encrypted, confidential workspace.
 
 ### Alternative Contact
 
 If you cannot submit a report through GitHub Advisories, you may contact the maintainer directly via email:
 - **Email:** `gabrydx@hotmail.com`
-- **Subject:** `[SECURITY] SocialVault Vulnerability Report`
+- **Subject:** `[SECURITY] VaultBrowse Vulnerability Report`
 
 ### What to Include in Your Report
 
 To help us investigate and reproduce the issue quickly, please include:
 1. **Description:** A detailed explanation of the vulnerability and its potential privacy/security impact.
 2. **Steps to Reproduce / PoC:** Clear, step-by-step instructions or proof-of-concept URL / link payload.
-3. **Affected Versions:** The version of SocialVault and Android OS version / API level tested.
+3. **Affected Versions:** The version of VaultBrowse and Android OS version / API level tested.
 4. **Expected vs. Actual Behavior:** What should have occurred versus what actually happened.
 
 ### Response & Disclosure Process
@@ -49,9 +49,9 @@ To help us investigate and reproduce the issue quickly, please include:
 
 ## Core Security & Privacy Principles
 
-SocialVault adheres to the **Principle of Least Privilege** and defensive engineering:
+VaultBrowse adheres to the **Principle of Least Privilege** and defensive engineering:
 
-1. **Zero Dangerous Permissions & Biometric Vault Lock:** SocialVault declares only `android.permission.INTERNET` access. No camera, microphone, contacts, location, or storage permissions are declared. Favourites backup import and export leverage Android's system Storage Access Framework (SAF) document pickers. The optional Biometric Vault Lock utilizes the Android framework's `KeyguardManager.createConfirmDeviceCredentialIntent` to require biometric authentication (fingerprint/face) or device PIN/pattern on app resume and launch—without requesting dangerous biometric permissions.
+1. **Zero Dangerous Permissions & Biometric Vault Lock:** VaultBrowse declares only `android.permission.INTERNET` access. No camera, microphone, contacts, location, or storage permissions are declared. Favourites backup import and export leverage Android's system Storage Access Framework (SAF) document pickers. The optional Biometric Vault Lock utilizes the Android framework's `KeyguardManager.createConfirmDeviceCredentialIntent` to require biometric authentication (fingerprint/face) or device PIN/pattern on app resume and launch—without requesting dangerous biometric permissions.
 2. **Chromium Multi-Profile & Ephemeral Burner Isolation:** Each platform runs in a hermetic, segregated Chromium `Profile` container (`WebViewFeature.MULTI_PROFILE`). Cookies, LocalStorage, IndexedDB, and CacheStorage are physically separated between platforms. Users can launch **Ephemeral Burner Tabs** (`sv_profile_burner_<uuid>`) where all profile data is permanently shredded upon tab closure.
 3. **Safe Browsing & Engine-Level Hardening:** Actively intercepts malicious phishing and malware threats via `onSafeBrowsingHit` with `backToSafety(true)`. WebView engines enforce `saveFormData = false` (blocking credential/autofill data caching) and `setGeolocationEnabled(false)`. Insecure `http://` schemes are automatically upgraded to `https://` pre-flight.
 4. **Real-Time In-Flight Tracker Blocking & Live Privacy Shield (`TrackerBlocker`):** Intercepts network requests in real time to drop known third-party tracking beacons, analytics scripts, and ad networks (Google Analytics/Ads, Meta Pixel, TikTok Analytics, Criteo, Hotjar, Clarity, AppsFlyer, etc.). Dropped trackers are tallied in a live subtitle counter badge (`🛡️ X blocked`), with an inspection bottom sheet detailing dropped domains. Users can additionally specify persistent **Custom Tracker Domains** to expand blocking rules.

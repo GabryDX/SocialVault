@@ -2,28 +2,28 @@
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_vault</item>
-        <item name="postSplashScreenTheme">@style/Theme.SocialVault</item>
+        <item name="postSplashScreenTheme">@style/Theme.VaultBrowse</item>
     </style>
 
-    <style name="Theme.SocialVault" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.VaultBrowse" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/surface</item>
-        <item name="bottomSheetDialogTheme">@style/Theme.SocialVault.BottomSheetDialog</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.VaultBrowse.BottomSheetDialog</item>
     </style>
 
-    <style name="Theme.SocialVault.BottomSheetDialog" parent="Theme.Material3.Dark.BottomSheetDialog">
+    <style name="Theme.VaultBrowse.BottomSheetDialog" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
-        <item name="bottomSheetStyle">@style/Widget.SocialVault.BottomSheet.Modal</item>
+        <item name="bottomSheetStyle">@style/Widget.VaultBrowse.BottomSheet.Modal</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="enableEdgeToEdge">true</item>
     </style>
 
-    <style name="Widget.SocialVault.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+    <style name="Widget.VaultBrowse.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">@color/background</item>
         <item name="paddingBottomSystemWindowInsets">true</item>
         <item name="paddingTopSystemWindowInsets">true</item>

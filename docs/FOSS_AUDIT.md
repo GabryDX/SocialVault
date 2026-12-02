@@ -1,8 +1,8 @@
 # Free and Open Source Software (FOSS) Compliance Audit
 
-**Project:** SocialVault  
-**Package / Application ID:** `com.heronikostudios.socialvault`  
-**Repository:** `https://github.com/GabryDX/SocialVault`  
+**Project:** VaultBrowse  
+**Package / Application ID:** `com.heronikostudios.vaultbrowse`  
+**Repository:** `https://github.com/GabryDX/VaultBrowse`  
 **Audit Date:** December 2, 2026  
 **Auditor / Tool:** Automated & Manual Static Analysis Audit  
 **Verdict:** **100% FOSS Client Compliant** (Eligible for F-Droid with `NonFreeNet` anti-feature tag)
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-SocialVault has been audited for compliance with the Open Source Definition (OSI), the Free Software Definition (FSF), and the inclusion criteria established by independent repository platforms such as **F-Droid** and **IzzyOnDroid**.
+VaultBrowse has been audited for compliance with the Open Source Definition (OSI), the Free Software Definition (FSF), and the inclusion criteria established by independent repository platforms such as **F-Droid** and **IzzyOnDroid**.
 
 * **Client Codebase:** 100% Free and Open Source under the **Apache License, Version 2.0**.
 * **Third-Party Dependencies:** 100% Free Software (permissive Apache 2.0 and copyleft GPL 3.0 or later).
@@ -24,7 +24,7 @@ SocialVault has been audited for compliance with the Open Source Definition (OSI
 
 ## 2. Project License & Legal Compatibility
 
-The SocialVault source code repository is licensed under:
+The VaultBrowse source code repository is licensed under:
 * **Primary License:** [Apache License, Version 2.0](../LICENSE)
 * **OSI Approved:** Yes
 * **FSF Approved:** Yes (Free Software)
@@ -32,11 +32,11 @@ The SocialVault source code repository is licensed under:
 
 ### Dual / Combined License Compatibility Analysis
 
-To enable privacy-preserving, direct YouTube stream extraction without proprietary YouTube API SDKs or Google Play Services, SocialVault integrates the open-source `NewPipeExtractor` library, licensed under **GPL-3.0-or-later**:
+To enable privacy-preserving, direct YouTube stream extraction without proprietary YouTube API SDKs or Google Play Services, VaultBrowse integrates the open-source `NewPipeExtractor` library, licensed under **GPL-3.0-or-later**:
 
 1. **FSF Compatibility Matrix:** The Free Software Foundation explicitly confirms that Apache 2.0 is compatible with GPLv3 ("The Apache License 2.0 is compatible with GPLv3, because it is a permissive license without copyleft restrictions that contradict GPLv3").
 2. **Binary Derivative Works:** When Apache 2.0 source code is compiled together with GPLv3 dependencies into an Android executable package (APK), the resulting binary as a whole is governed by the terms of **GPLv3**.
-3. **F-Droid Inclusion Compliance:** F-Droid accepts both Apache 2.0 and GPLv3 software. Because 100% of the combined codebase is available under Free Software licenses with zero proprietary binary blobs, SocialVault complies fully with F-Droid's Strict Inclusion Policy.
+3. **F-Droid Inclusion Compliance:** F-Droid accepts both Apache 2.0 and GPLv3 software. Because 100% of the combined codebase is available under Free Software licenses with zero proprietary binary blobs, VaultBrowse complies fully with F-Droid's Strict Inclusion Policy.
 
 ---
 
@@ -161,4 +161,4 @@ The build does not execute closed-source scripts, proprietary Gradle plugins, or
 - [x] Build scripts use only official FOSS repositories.
 - [x] F-Droid compatibility confirmed under `NonFreeNet` designation.
 
-**Overall Certification:** SocialVault is fully compliant as Free and Open Source Software (FOSS).
+**Overall Certification:** VaultBrowse is fully compliant as Free and Open Source Software (FOSS).
